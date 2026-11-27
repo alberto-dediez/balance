@@ -1,6 +1,6 @@
 {% extends '@shared/layout/list.html.twig' %}
 
-{% set page_title = 'Solicitudes de firma' | trans %}
+{% set page_title = ('Solicitudes de firma' | trans) ~ ' > ' ~ ('Anteriores' | trans) %}
 
 {% block table %}
     {% set columns = [
@@ -64,5 +64,7 @@
 {% endblock %}
 
 {% block list_actions %}
-    <twig:Link:Register path="{{ path('admin_signature_requests_register') }}" />
+    <twig:Link color="primarySubtle" path="{{ path('admin_signature_envelopes') }}">
+        {{ 'Volver a solicitudes de firma' | trans }}
+    </twig:Link>
 {% endblock list_actions %}

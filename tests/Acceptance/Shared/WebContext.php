@@ -245,6 +245,18 @@ final readonly class WebContext implements Context
         Assert::assertSame($this->client->resolvePath($path), $links->attr('href'));
     }
 
+    #[Then('I see a link to :path')]
+    public function iSeeALinkToPath(string $path): void
+    {
+        Assert::assertGreaterThan(0, $this->client->getCrawler()->filter('a[href="' . $this->client->resolvePath($path) . '"]')->count());
+    }
+
+    #[Then('I do not see a link to :path')]
+    public function iDoNotSeeALinkToPath(string $path): void
+    {
+        Assert::assertCount(0, $this->client->getCrawler()->filter('a[href="' . $this->client->resolvePath($path) . '"]'));
+    }
+
     #[Then('I do not see a link with name :name')]
     public function iDoNotSeeALinkWithName(string $name): void
     {

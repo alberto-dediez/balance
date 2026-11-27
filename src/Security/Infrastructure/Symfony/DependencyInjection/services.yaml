@@ -58,7 +58,7 @@ services:
             $smsEnabled: '%app.signature_sms_enabled%'
             $whatsappEnabled: '%app.signature_whatsapp_enabled%'
 
-    App\Security\Infrastructure\Symfony\Form\RegisterSignatureRequestType:
+    App\Security\Infrastructure\Symfony\Form\EnvelopeSignerType:
         arguments:
             $smsEnabled: '%app.signature_sms_enabled%'
             $whatsappEnabled: '%app.signature_whatsapp_enabled%'
@@ -86,6 +86,25 @@ services:
     App\Security\Domain\Model\SignatureRequest\SignatureFileStorage:
         alias: App\Security\Infrastructure\FileStorage\LocalSignatureFileStorage
 
+    App\Security\Infrastructure\FileStorage\LocalEnvelopeFileStorage:
+        arguments:
+            $uploadsDir: '%app.uploads_dir%'
+
+    App\Security\Domain\Model\SignatureEnvelope\EnvelopeFileStorage:
+        alias: App\Security\Infrastructure\FileStorage\LocalEnvelopeFileStorage
+
+    App\Security\Domain\Model\SignatureEnvelope\AuditTrailGenerator:
+        alias: App\Security\Infrastructure\Pdf\TcpdfAuditTrailGenerator
+
+    App\Security\Infrastructure\Timestamp\Rfc3161TimestampAuthority:
+        arguments:
+            $url: '%env(SIGNATURE_TSA_URL)%'
+            $username: '%env(SIGNATURE_TSA_USERNAME)%'
+            $password: '%env(SIGNATURE_TSA_PASSWORD)%'
+
+    App\Security\Domain\Model\SignatureEnvelope\TimestampAuthority:
+        alias: App\Security\Infrastructure\Timestamp\Rfc3161TimestampAuthority
+
     App\Security\Infrastructure\UI\Web\Public\SignatureRequest\ViewSignatureController:
         arguments:
             $signatureTokenLimiter: '@limiter.signature_token'
@@ -102,13 +121,66 @@ services:
         arguments:
             $signatureTokenLimiter: '@limiter.signature_token'
 
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\ViewController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\OtpController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\StreamDocumentController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\SignController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\DocumentsController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+
+    App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\DownloadSignedFileController:
+        arguments:
+            $signatureTokenLimiter: '@limiter.signature_token'
+
     App\Security\Application\SignatureRequest\SendOtp\SendOtpService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureRequest\VerifyOtp\VerifyOtpService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\Register\RegisterSignatureEnvelopeService:
         arguments:
             $appSecret: '%app.signature_hmac_secret%'
             $smsEnabled: '%app.signature_sms_enabled%'
             $whatsappEnabled: '%app.signature_whatsapp_enabled%'
 
-    App\Security\Application\SignatureRequest\VerifyOtp\VerifyOtpService:
+    App\Security\Application\SignatureEnvelope\View\ViewSignatureEnvelopeService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\SendOtp\SendEnvelopeOtpService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\VerifyOtp\VerifyEnvelopeOtpService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\Verify\VerifySignatureEnvelopeService:
+        arguments:
+            $appSecret: '%app.signature_hmac_secret%'
+
+    App\Security\Application\SignatureEnvelope\Download\GetSignedDocumentsService:
         arguments:
             $appSecret: '%app.signature_hmac_secret%'
 
@@ -215,6 +287,13 @@ when@test:
 
         App\Security\Domain\Model\User\TotpAuthenticator:
             alias: App\Security\Infrastructure\Symfony\Security\TwoFactor\InMemoryTotpAuthenticator
+            public: true
+
+        App\Security\Infrastructure\Timestamp\InMemoryTimestampAuthority:
+            public: true
+
+        App\Security\Domain\Model\SignatureEnvelope\TimestampAuthority:
+            alias: App\Security\Infrastructure\Timestamp\InMemoryTimestampAuthority
             public: true
 
         security.sso_provider.google:

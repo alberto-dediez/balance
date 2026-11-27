@@ -66,7 +66,7 @@ Feature:
         Then I see a text "Seguridad &gt; Auditoría"
         Then I see a text '/es/admin/accounts"'
         Then I see a text '/es/admin/users"'
-        Then I see a text '/es/admin/signature-requests"'
+        Then I see a text '/es/admin/signatures"'
         Then I see a text '/es/admin/events"'
         Then I see a text "Cuentas" before a text "Registro"
         Then I do not see a text 'data-search-category="accounts"'
@@ -76,7 +76,7 @@ Feature:
         When I am logged as "admin@dediez.software"
         When I go to "/es/search?term=Auditoría" as an ajax request
         Then the response status should be 200
-        Then I see a text '/es/admin/signature-requests"'
+        Then I see a text '/es/admin/signatures"'
         Then I see a text '/es/admin/events"'
         Then I do not see a text '/es/admin/accounts"'
 

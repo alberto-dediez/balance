@@ -11,6 +11,7 @@ use App\DataExchange\Application\Exportation\Purge\PurgeExpiredExportationsReque
 use App\Library\Application\Media\RunBackup\RunMediaBackupRequest;
 use App\Library\Application\Media\SyncStorage\SyncMediaStorageRequest;
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsRequest;
+use App\Security\Application\SignatureEnvelope\Expire\ExpireSignatureEnvelopesRequest;
 use App\Security\Application\SignatureRequest\PurgeExpired\PurgeExpiredSignatureRequestsRequest;
 
 /**
@@ -36,6 +37,11 @@ class CommandSchedule
                 id: 'security:purge-expired-signature-requests',
                 command: new PurgeExpiredSignatureRequestsRequest(new \DateTimeImmutable('NOW')),
                 time: '02:00',
+            ),
+            ScheduledCommand::dailyAt(
+                id: 'security:expire-signature-envelopes',
+                command: new ExpireSignatureEnvelopesRequest(new \DateTimeImmutable('NOW')),
+                time: '02:10',
             ),
             ScheduledCommand::dailyAt(
                 id: 'security:purge-email-logs',

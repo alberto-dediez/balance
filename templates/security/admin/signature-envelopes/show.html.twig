@@ -1,0 +1,196 @@
+{% extends '@shared/layout/action.html.twig' %}
+
+{% set page_title = ('Solicitudes de firma' | trans) ~ ' > ' ~ signatureEnvelope.documentToSign.filename %}
+
+{% block top_actions %}
+    <twig:TopAction:Return path="{{ path('admin_signature_envelopes') }}" />
+    <twig:TopAction path="{{ path('admin_signature_envelopes_document', {'signatureEnvelopeId': signatureEnvelope.id}) }}">
+        <twig:Icon name="solar:download-square-line-duotone" size="lg" class="me-2" />
+        {{ 'Descargar documento' | trans }}
+    </twig:TopAction>
+    {% if signatureEnvelope.isSigned %}
+        <twig:TopAction path="{{ path('admin_signature_envelopes_audit_trail', {'signatureEnvelopeId': signatureEnvelope.id}) }}">
+            <twig:Icon name="solar:document-text-line-duotone" size="lg" class="me-2" />
+            {{ 'Descargar documento de evidencias' | trans }}
+        </twig:TopAction>
+        {% if signatureEnvelope.auditTrailTimestampSha256 %}
+            <twig:TopAction path="{{ path('admin_signature_envelopes_audit_trail', {'signatureEnvelopeId': signatureEnvelope.id, 'timestamp': 1}) }}">
+                <twig:Icon name="solar:clock-circle-line-duotone" size="lg" class="me-2" />
+                {{ 'Descargar sello de tiempo' | trans }}
+            </twig:TopAction>
+        {% endif %}
+    {% endif %}
+    <twig:TopAction path="{{ path('public_signing_verify', {'signatureEnvelopeId': signatureEnvelope.id}) }}" target="_blank">
+        <twig:Icon name="solar:shield-check-line-duotone" size="lg" class="me-2" />
+        {{ 'Verificar firma' | trans }}
+    </twig:TopAction>
+    {% if signatureEnvelope | is_authorized('remove') %}
+        <twig:TopAction path="{{ path('admin_signature_envelopes_cancel', {'signatureEnvelopeId': signatureEnvelope.id, '_token': csrf_token('cancel')}) }}"
+            data-controller="confirm"
+            data-confirm-text-param="{{ '¿Seguro que quieres cancelar esta solicitud de firma? Los enlaces dejarán de funcionar' | trans }}"
+            data-action="confirm#link:prevent"
+        >
+            <twig:Icon name="solar:close-circle-line-duotone" size="lg" class="me-2" />
+            {{ 'Cancelar' | trans }}
+        </twig:TopAction>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set document = signatureEnvelope.documentToSign %}
+
+    <twig:Card>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-semibold mb-3">{{ 'Documento' | trans }}</h6>
+                <twig:View:Field label="{{ 'Nombre' | trans }}">{{ document.filename }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Tamaño' | trans }}">{{ document.size | file_size }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Hash SHA-256' | trans }}"><small><code>{{ document.sha256 }}</code></small></twig:View:Field>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-semibold mb-3">{{ 'Solicitud' | trans }}</h6>
+                <twig:View:Field label="{{ 'Estado' | trans }}">
+                    {% include '@security/admin/signature-envelopes/_status_badge.html.twig' with {'status': signatureEnvelope.status} only %}
+                </twig:View:Field>
+                <twig:View:Field label="{{ 'Registrada' | trans }}">{{ signatureEnvelope.registeredAt | date('d/m/Y H:i') }}</twig:View:Field>
+                {% if signatureEnvelope.isSigned %}
+                    <twig:View:Field label="{{ 'Completada el' | trans }}">{{ signatureEnvelope.completedAt | date('d/m/Y H:i') }}</twig:View:Field>
+                {% elseif signatureEnvelope.isCancelled %}
+                    <twig:View:Field label="{{ 'Cancelada el' | trans }}">
+                        {{ signatureEnvelope.cancelledAt | date('d/m/Y H:i') }}
+                        {% if signatureEnvelope.cancelledBy %}({{ signatureEnvelope.cancelledBy | user_name }}){% endif %}
+                    </twig:View:Field>
+                {% else %}
+                    <twig:View:Field label="{{ 'Expira el' | trans }}">{{ signatureEnvelope.expiresAt | date('d/m/Y H:i') }}</twig:View:Field>
+                {% endif %}
+                <twig:View:Field label="{{ 'Verificación por código' | trans }}">{{ signatureEnvelope.otpRequired ? 'Sí' | trans : 'No' | trans }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Firmas' | trans }}">{{ signatureEnvelope.signedCount }}/{{ signatureEnvelope.signersCount }}</twig:View:Field>
+            </div>
+        </div>
+    </twig:Card>
+
+    {% if not verification.valid %}
+        <twig:Alert:Alert type="danger">
+            {% if not verification.documentValid %}
+                <div>{{ 'El documento ha sido modificado desde que se registró la solicitud de firma.' | trans }}</div>
+            {% endif %}
+            {% for position, valid in verification.signatureResults %}
+                {% if not valid %}
+                    <div>{{ 'El sello de la firma del firmante {position} no es válido.' | trans({'{position}': position}) }}</div>
+                {% endif %}
+            {% endfor %}
+            {% if verification.auditTrailValid is same as(false) %}
+                <div>{{ 'El documento de evidencias ha sido modificado.' | trans }}</div>
+            {% endif %}
+            {% set invalidTimestamp = verification.auditTrailTimestamp is same as(false) %}
+            {% for timestampValid in verification.signatureTimestamps %}
+                {% if timestampValid is same as(false) %}
+                    {% set invalidTimestamp = true %}
+                {% endif %}
+            {% endfor %}
+            {% if invalidTimestamp %}
+                <div>{{ 'Algún sello de tiempo no es válido.' | trans }}</div>
+            {% endif %}
+        </twig:Alert:Alert>
+    {% elseif signatureEnvelope.isSigned %}
+        <twig:Alert:Alert type="success">
+            {{ 'La firma es válida.' | trans }}
+        </twig:Alert:Alert>
+    {% endif %}
+
+    {% if timestampFailed and not verification.hasAllTimestamps %}
+        <twig:Alert:Alert type="warning">
+            {{ 'Falta el sello de tiempo de un tercero en alguna firma.' | trans }}
+        </twig:Alert:Alert>
+    {% endif %}
+
+    <twig:Card title="{{ 'Firmantes' | trans }}" icon="solar:users-group-rounded-line-duotone">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>{{ 'Orden' | trans }}</th>
+                        <th>{{ 'Nombre' | trans }}</th>
+                        <th>{{ 'Contacto' | trans }}</th>
+                        <th>{{ 'Canal' | trans }}</th>
+                        <th>{{ 'Estado' | trans }}</th>
+                        <th>{{ 'Enlace enviado' | trans }}</th>
+                        <th>{{ 'Firmado el' | trans }}</th>
+                        <th>{{ 'IP' | trans }}</th>
+                        <th>{{ 'Sello' | trans }}</th>
+                        <th>{{ 'Sello de tiempo' | trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for envelopeSigner in signatureEnvelope.signers %}
+                        {% set signer = envelopeSigner.signer %}
+                        {% set position = envelopeSigner.position %}
+                        <tr>
+                            <td>{{ position }}</td>
+                            <td>{{ signer.name }}</td>
+                            <td>{{ signer.notificationChannel.value == 'Email' ? signer.email : signer.phone }}</td>
+                            <td>{{ signer.notificationChannel.value | trans({}, 'notificationChannel') }}</td>
+                            <td>{% include '@security/admin/signature-envelopes/_signer_status_badge.html.twig' with {'status': envelopeSigner.status} only %}</td>
+                            <td>{{ envelopeSigner.notifiedAt ? envelopeSigner.notifiedAt | date('d/m/Y H:i') : '---' }}</td>
+                            <td>{{ envelopeSigner.signedAt ? envelopeSigner.signedAt | date('d/m/Y H:i') : '---' }}</td>
+                            <td>{{ envelopeSigner.signedIp ?? '---' }}</td>
+                            <td>
+                                {% if verification.signatureResults[position] is defined %}
+                                    {{ verification.signatureResults[position] ? '✓' : '✗' }}
+                                {% else %}
+                                    ---
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if verification.signatureTimestamps[position] is defined and verification.signatureTimestamps[position] is not null %}
+                                    {{ verification.signatureTimestamps[position] ? '✓' : '✗' }}
+                                {% else %}
+                                    ---
+                                {% endif %}
+                                {% if envelopeSigner.timestampSha256 %}
+                                    <a href="{{ path('admin_signature_envelopes_signature_timestamp', {'signatureEnvelopeId': signatureEnvelope.id, 'position': position}) }}" class="ms-1">
+                                        <twig:Icon name="solar:download-square-line-duotone" size="lg" class="me-1" />
+                                        {{ 'Descargar' | trans }}
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </twig:Card>
+
+    <twig:Card title="{{ 'Evidencias' | trans }}" icon="solar:document-text-line-duotone">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>{{ 'Fecha' | trans }}</th>
+                        <th>{{ 'Firmante' | trans }}</th>
+                        <th>{{ 'Evento' | trans }}</th>
+                        <th>{{ 'IP' | trans }}</th>
+                        <th>{{ 'Detalle' | trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for evidence in signatureEnvelope.evidences %}
+                        <tr>
+                            <td>{{ evidence.occurredAt | date('d/m/Y H:i:s') }}</td>
+                            <td>
+                                {% if evidence.signerPosition %}
+                                    {{ evidence.signerPosition }}. {{ signatureEnvelope.signerAt(evidence.signerPosition).signer.name ?? '' }}
+                                {% else %}
+                                    ---
+                                {% endif %}
+                            </td>
+                            <td>{{ evidence.type.value | trans({}, 'envelopeEvidenceType') }}</td>
+                            <td>{{ evidence.ip ?? '---' }}</td>
+                            <td><small>{{ evidence.detail }}</small></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </twig:Card>
+{% endblock %}

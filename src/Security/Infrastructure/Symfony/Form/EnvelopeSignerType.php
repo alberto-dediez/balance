@@ -4,24 +4,22 @@ declare(strict_types=1);
 
 namespace App\Security\Infrastructure\Symfony\Form;
 
-use App\Security\Application\SignatureRequest\Register\RegisterSignatureRequestRequest;
+use App\Security\Application\SignatureEnvelope\Register\RegisterEnvelopeSignerRequest;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Infrastructure\Symfony\Form\Type\NotificationChannelType;
 use App\Shared\Infrastructure\Symfony\Form\Type\LocaleType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\FileType;
-use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 
-/** @extends AbstractType<mixed> */
-class RegisterSignatureRequestType extends AbstractType
+/** @extends AbstractType<RegisterEnvelopeSignerRequest> */
+class EnvelopeSignerType extends AbstractType
 {
     public function __construct(
         private readonly bool $smsEnabled,
@@ -31,16 +29,11 @@ class RegisterSignatureRequestType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('documentToSignFile', FileType::class, [
-                'label' => new TranslatableMessage('Documento a firmar (PDF)'),
-                'required' => true,
-                'mapped' => false,
-            ])
-            ->add('signerName', TextType::class, [
+            ->add('name', TextType::class, [
                 'label' => new TranslatableMessage('Nombre del firmante'),
                 'required' => true,
             ])
-            ->add('signerLocale', LocaleType::class, [
+            ->add('locale', LocaleType::class, [
                 'label' => new TranslatableMessage('Idioma del firmante'),
                 'required' => true,
             ])
@@ -48,7 +41,7 @@ class RegisterSignatureRequestType extends AbstractType
                 'label' => new TranslatableMessage('Canal de notificación'),
                 'required' => true,
             ])
-            ->add('signerEmail', EmailType::class, [
+            ->add('email', EmailType::class, [
                 'label' => new TranslatableMessage('Email del firmante'),
                 'required' => false,
                 'empty_data' => null,
@@ -56,40 +49,29 @@ class RegisterSignatureRequestType extends AbstractType
         ;
 
         if ($this->smsEnabled || $this->whatsappEnabled) {
-            $builder->add('signerPhone', TextType::class, [
+            $builder->add('phone', TextType::class, [
                 'label' => new TranslatableMessage('Teléfono del firmante'),
                 'required' => false,
                 'empty_data' => null,
             ]);
         }
 
-        $builder
-            ->add('otpRequired', CheckboxType::class, [
-                'label' => new TranslatableMessage('Requerir verificación OTP'),
-                'required' => false,
-            ])
-            ->add('register', SubmitType::class, [
-                'label' => new TranslatableMessage('Registrar'),
-            ]);
-
-        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (\Symfony\Component\Form\FormEvent $event): void {
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
             $form = $event->getForm();
             $data = $event->getData();
 
-            if (!$data instanceof RegisterSignatureRequestRequest) {
+            if (!$data instanceof RegisterEnvelopeSignerRequest) {
                 return;
             }
 
-            if (NotificationChannel::Email === $data->notificationChannel && empty($data->signerEmail)) {
-                $form->get('signerEmail')->addError(new FormError('notification_channel.signer_email_required'));
+            if (NotificationChannel::Email === $data->notificationChannel && empty($data->email)) {
+                $form->get('email')->addError(new FormError('notification_channel.signer_email_required'));
             }
 
-            if (NotificationChannel::Sms === $data->notificationChannel && empty($data->signerPhone)) {
-                $form->get('signerPhone')->addError(new FormError('notification_channel.signer_phone_required'));
-            }
-
-            if (NotificationChannel::Whatsapp === $data->notificationChannel && empty($data->signerPhone)) {
-                $form->get('signerPhone')->addError(new FormError('notification_channel.signer_phone_required'));
+            if ((NotificationChannel::Sms === $data->notificationChannel || NotificationChannel::Whatsapp === $data->notificationChannel)
+                && empty($data->phone)
+                && $form->has('phone')) {
+                $form->get('phone')->addError(new FormError('notification_channel.signer_phone_required'));
             }
         });
     }
@@ -97,7 +79,7 @@ class RegisterSignatureRequestType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'data_class' => RegisterSignatureRequestRequest::class,
+            'data_class' => RegisterEnvelopeSignerRequest::class,
         ]);
     }
 }

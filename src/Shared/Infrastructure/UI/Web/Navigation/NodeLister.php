@@ -225,7 +225,7 @@ class NodeLister
             new Node(
                 label: new TranslatableMessage('Firma de documentos'),
                 icon: 'solar:verified-check-line-duotone',
-                target: $this->router->generate('admin_signature_requests'),
+                target: $this->router->generate('admin_signature_envelopes'),
             ),
         ];
 

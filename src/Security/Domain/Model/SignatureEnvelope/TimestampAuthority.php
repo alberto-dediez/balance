@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Security\Domain\Model\SignatureEnvelope;
+
+interface TimestampAuthority
+{
+    public function isEnabled(): bool;
+
+    public function stamp(string $sha256Hex): string;
+}

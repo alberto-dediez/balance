@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Security\Application\SignatureRequest\Sign;
 
 use App\Security\Application\SignatureRequest\Sign\SignDocumentRequest;
 use App\Security\Application\SignatureRequest\Sign\SignDocumentService;
+use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\DocumentSigned;
 use App\Security\Domain\Model\SignatureRequest\PdfSigner;
@@ -118,7 +119,7 @@ class SignDocumentServiceTest extends TestCase
 
     public function testThrowsWhenDocumentHashMismatch(): void
     {
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(DocumentModifiedException::class);
 
         $tmpPdf = tempnam(sys_get_temp_dir(), 'tampered_') . '.pdf';
         file_put_contents($tmpPdf, 'tampered content that does not match registered hash');

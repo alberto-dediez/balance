@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Application\SignatureRequest\Sign;
 
+use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\PdfSigner;
 use App\Security\Domain\Model\SignatureRequest\SignatureFileStorage;
@@ -40,7 +41,7 @@ class SignDocumentService
 
         $currentFileHash = hash_file('sha256', $signatureRequest->documentToSign()->path() ?? '');
         if (false === $currentFileHash || !hash_equals($documentHashAtSigning, $currentFileHash)) {
-            throw new \RuntimeException('El documento original ha sido modificado desde que se registró la solicitud de firma.');
+            throw new DocumentModifiedException($signatureRequest->id());
         }
 
         $signedAt = new \DateTimeImmutable('NOW');

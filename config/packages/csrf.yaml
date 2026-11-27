@@ -25,3 +25,4 @@ framework:
             - rename-conversation
             - remove-conversation
             - revoke
+            - cancel

@@ -40,6 +40,7 @@ class SignatureRequestMother
         string $accountId = 'account-id-test',
         string $signerEmail = 'signer@example.com',
         ?string $documentPath = null,
+        ?string $signerPhone = null,
     ): SignatureRequest {
         $signatureRequest = new SignatureRequest(
             id: new SignatureRequestId($id),
@@ -56,7 +57,7 @@ class SignatureRequestMother
             name: 'Test Signer',
             locale: Locale::Spanish,
             email: $signerEmail,
-            phone: null,
+            phone: $signerPhone,
         );
 
         $signatureRequest->register(

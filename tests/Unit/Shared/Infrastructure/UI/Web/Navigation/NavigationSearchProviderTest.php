@@ -24,14 +24,14 @@ class NavigationSearchProviderTest extends TestCase
 {
     public function testAnAdminFindsEveryEntryOfAGroupByItsName(): void
     {
-        $sut = $this->createSUT(Role::Admin, routes: ['admin_signature_requests' => '/es/admin/signature-requests']);
+        $sut = $this->createSUT(Role::Admin, routes: ['admin_signature_envelopes' => '/es/admin/signatures']);
 
         $results = $sut->search(new SearchTerm('Seguridad'), UserMother::adminUser(), 5);
 
         $this->assertSame(['Cuentas', 'Usuarios', 'Firma de documentos', 'Registro'], $this->titles($results));
         $this->assertSame(['Seguridad > Organización', 'Seguridad > Organización', 'Seguridad > Auditoría', 'Seguridad > Auditoría'], array_map(fn(SearchResult $result): ?string => $result->subtitle, $results));
         $this->assertSame(
-            ['/es/admin/accounts', '/es/admin/users', '/es/admin/signature-requests', '/es/admin/events'],
+            ['/es/admin/accounts', '/es/admin/users', '/es/admin/signatures', '/es/admin/events'],
             $this->urls($results),
         );
         $this->assertSame('solar:buildings-3-line-duotone', $results[0]->icon);

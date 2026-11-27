@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="es" target-language="en" datatype="plaintext" original="file.ext">
+    <header>
+      <tool tool-id="symfony" tool-name="Symfony"/>
+    </header>
+    <body>
+      <trans-unit id="W_u56BZ" resname="Registered">
+        <source>Registered</source>
+        <target>Request registered</target>
+      </trans-unit>
+      <trans-unit id="EHhkSdt" resname="LinkSent">
+        <source>LinkSent</source>
+        <target>Link sent</target>
+      </trans-unit>
+      <trans-unit id="8Ql_h_n" resname="Viewed">
+        <source>Viewed</source>
+        <target>Document opened</target>
+      </trans-unit>
+      <trans-unit id="qt44.Ri" resname="OtpSent">
+        <source>OtpSent</source>
+        <target>Code sent</target>
+      </trans-unit>
+      <trans-unit id="BdIHuM6" resname="OtpFailed">
+        <source>OtpFailed</source>
+        <target>Wrong code</target>
+      </trans-unit>
+      <trans-unit id="dM7Hy5o" resname="OtpVerified">
+        <source>OtpVerified</source>
+        <target>Code verified</target>
+      </trans-unit>
+      <trans-unit id="FvIJG6I" resname="Signed">
+        <source>Signed</source>
+        <target>Document signed</target>
+      </trans-unit>
+      <trans-unit id="tp6rrPw" resname="Timestamped">
+        <source>Timestamped</source>
+        <target>Timestamp obtained</target>
+      </trans-unit>
+      <trans-unit id="9.iWJYq" resname="TimestampFailed">
+        <source>TimestampFailed</source>
+        <target>Timestamp not available</target>
+      </trans-unit>
+      <trans-unit id="5LgCFqF" resname="Completed">
+        <source>Completed</source>
+        <target>Request completed</target>
+      </trans-unit>
+      <trans-unit id="uULlIlE" resname="Cancelled">
+        <source>Cancelled</source>
+        <target>Request cancelled</target>
+      </trans-unit>
+      <trans-unit id="srrpRxM" resname="Expired">
+        <source>Expired</source>
+        <target>Request expired</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
