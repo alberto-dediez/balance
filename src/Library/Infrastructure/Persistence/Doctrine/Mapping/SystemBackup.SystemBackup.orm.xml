@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Library\Domain\Model\SystemBackup\SystemBackup" table="system_backups">
+        <id name="id" type="system_backup_id" column="id">
+            <generator strategy="NONE" />
+        </id>
+
+        <indexes>
+            <index columns="started_at" name="IDX_system_backups_started_at"/>
+            <index columns="status" name="IDX_system_backups_status"/>
+        </indexes>
+
+        <field name="status" type="string" length="30" enum-type="App\Library\Domain\Model\SystemBackup\SystemBackupStatus" nullable="false"/>
+        <field name="startedAt" type="datetime_immutable" column="started_at" nullable="false"/>
+        <field name="finishedAt" type="datetime_immutable" column="finished_at" nullable="true"/>
+        <field name="dumpPath" type="string" length="512" column="dump_path" nullable="true"/>
+        <field name="dumpSize" type="bigint" column="dump_size" nullable="true"/>
+        <field name="dumpChecksum" type="string" length="64" column="dump_checksum" nullable="true"/>
+        <field name="secretsPath" type="string" length="512" column="secrets_path" nullable="true"/>
+        <field name="filesCopied" type="integer" column="files_copied" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="filesUnchanged" type="integer" column="files_unchanged" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="filesRemoved" type="integer" column="files_removed" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="filesFailed" type="integer" column="files_failed" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="error" type="string" length="1000" nullable="true"/>
+        <field name="dumpPurgedAt" type="datetime_immutable" column="dump_purged_at" nullable="true"/>
+    </entity>
+
+</doctrine-mapping>

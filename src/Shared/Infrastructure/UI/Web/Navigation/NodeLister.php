@@ -235,6 +235,12 @@ class NodeLister
                 icon: 'solar:letter-opened-line-duotone',
                 target: $this->router->generate('admin_emails'),
             );
+
+            $auditItems[] = new Node(
+                label: new TranslatableMessage('Copias de seguridad'),
+                icon: 'solar:database-line-duotone',
+                target: $this->router->generate('admin_system_backups'),
+            );
         }
 
         $auditItems[] = new Node(

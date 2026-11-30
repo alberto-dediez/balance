@@ -102,7 +102,7 @@ class NodeListerTest extends TestCase
 
         $superAdminGroups = $this->createSUT($superAdmin)->nodes()[0]->items;
 
-        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Registro'], $this->labels($superAdminGroups[1]->items));
+        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Copias de seguridad', 'Registro'], $this->labels($superAdminGroups[1]->items));
     }
 
     public function testOwnersAndUsersHaveNoGroups(): void
@@ -197,7 +197,7 @@ class NodeListerTest extends TestCase
     {
         $groups = $this->createSUT($this->denyAll())->nodesFor(UserMother::superAdminUser())[0]->items;
 
-        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Registro'], $this->labels($groups[1]->items));
+        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Copias de seguridad', 'Registro'], $this->labels($groups[1]->items));
     }
 
     public function testNodesForAnOwnerReturnsTheOwnerMenu(): void

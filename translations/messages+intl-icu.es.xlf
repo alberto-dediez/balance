@@ -3329,6 +3329,50 @@
         <source>Ir al enlace</source>
         <target>Ir al enlace</target>
       </trans-unit>
+      <trans-unit id="VYnojD5" resname="Copias de seguridad">
+        <source>Copias de seguridad</source>
+        <target>Copias de seguridad</target>
+      </trans-unit>
+      <trans-unit id="mBRy5eI" resname="La copia de seguridad del sistema ha fallado">
+        <source>La copia de seguridad del sistema ha fallado</source>
+        <target>La copia de seguridad del sistema ha fallado</target>
+      </trans-unit>
+      <trans-unit id="kyXUxB0" resname="La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.">
+        <source>La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.</source>
+        <target>La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.</target>
+      </trans-unit>
+      <trans-unit id="nCYi7j3" resname="Ver las copias de seguridad">
+        <source>Ver las copias de seguridad</source>
+        <target>Ver las copias de seguridad</target>
+      </trans-unit>
+      <trans-unit id="WDZCXbk" resname="La copia de seguridad del sistema está desactivada">
+        <source>La copia de seguridad del sistema está desactivada</source>
+        <target>La copia de seguridad del sistema está desactivada</target>
+      </trans-unit>
+      <trans-unit id="5EcKLJT" resname="Purgada">
+        <source>Purgada</source>
+        <target>Purgada</target>
+      </trans-unit>
+      <trans-unit id="mCrvUNW" resname="Duración">
+        <source>Duración</source>
+        <target>Duración</target>
+      </trans-unit>
+      <trans-unit id="EiirT5M" resname="Base de datos">
+        <source>Base de datos</source>
+        <target>Base de datos</target>
+      </trans-unit>
+      <trans-unit id="iSMKW_b" resname="Ficheros copiados">
+        <source>Ficheros copiados</source>
+        <target>Ficheros copiados</target>
+      </trans-unit>
+      <trans-unit id="SHgknqx" resname="Sin cambios">
+        <source>Sin cambios</source>
+        <target>Sin cambios</target>
+      </trans-unit>
+      <trans-unit id="agJebJW" resname="Con error">
+        <source>Con error</source>
+        <target>Con error</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1,0 +1,1 @@
+<span class="badge bg-{{ systemBackup.status.badgeColor }}-subtle text-{{ systemBackup.status.badgeColor }}"{% if systemBackup.error %} title="{{ systemBackup.error }}"{% endif %}>{{ systemBackup.status.value | trans({}, 'systemBackupStatus') }}</span>

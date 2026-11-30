@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Library\Domain\Model\SystemBackup\SystemBackupFile" table="system_backup_files">
+        <id name="path" type="system_backup_path" length="1024" column="path">
+            <generator strategy="NONE" />
+        </id>
+
+        <field name="size" type="bigint" column="size" nullable="false" />
+        <field name="modifiedAt" type="datetime_immutable" column="modified_at" nullable="false" />
+        <field name="backedUpAt" type="datetime_immutable" column="backed_up_at" nullable="false" />
+        <field name="removedAt" type="datetime_immutable" column="removed_at" nullable="true" />
+
+        <indexes>
+            <index name="IDX_system_backup_files_removed_at" columns="removed_at" />
+        </indexes>
+    </entity>
+</doctrine-mapping>

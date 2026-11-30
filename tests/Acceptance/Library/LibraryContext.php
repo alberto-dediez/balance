@@ -15,14 +15,18 @@ use App\Library\Domain\Model\Media\MediaId;
 use App\Library\Domain\Model\Media\MediaRepository;
 use App\Library\Domain\Model\Media\MediaStorage;
 use App\Library\Domain\Model\Media\MediaVisibility;
+use App\Library\Domain\Model\SystemBackup\SystemBackupStatus;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemoryMediaBackupRepository;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemoryStorageSyncTaskRepository;
+use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemorySystemBackupRepository;
 use App\Library\Infrastructure\Storage\InMemoryMediaStorage;
 use App\Library\Infrastructure\Storage\MediaStorageRegistry;
+use App\Library\Infrastructure\SystemBackup\InMemoryDatabaseDumper;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Tests\Acceptance\Shared\AcceptanceClient;
 use App\Tests\Unit\Library\Domain\Model\Folder\FolderMother;
 use App\Tests\Unit\Library\Domain\Model\Media\MediaMother;
+use App\Tests\Unit\Library\Domain\Model\SystemBackup\SystemBackupMother;
 use Behat\Behat\Context\Context;
 use Behat\Behat\Hook\Scope\AfterScenarioScope;
 use Behat\Hook\AfterScenario;
@@ -49,6 +53,9 @@ final class LibraryContext implements Context
     /** @var list<string> */
     private array $extractedFiles = [];
 
+    /** @var list<string> */
+    private array $uploadedFiles = [];
+
     public function __construct(
         KernelBrowser $kernelBrowser,
     ) {
@@ -67,6 +74,16 @@ final class LibraryContext implements Context
         }
 
         $this->extractedFiles = [];
+
+        foreach ($this->uploadedFiles as $file) {
+            @unlink($file);
+        }
+
+        $this->uploadedFiles = [];
+
+        foreach (glob(sys_get_temp_dir() . '/behat-system-backup-*') ?: [] as $file) {
+            @unlink($file);
+        }
     }
 
     private function getMediaRepository(): MediaRepository
@@ -624,6 +641,103 @@ final class LibraryContext implements Context
         Assert::assertSame($contents, file_get_contents($path));
     }
 
+    #[Given('file :path with content :content exists in the uploads directory')]
+    public function fileWithContentExistsInTheUploadsDirectory(string $path, string $content): void
+    {
+        $absolutePath = $this->uploadsDir() . '/' . $path;
+        $directory = dirname($absolutePath);
+
+        if (!is_dir($directory)) {
+            mkdir($directory, 0o775, true);
+        }
+
+        file_put_contents($absolutePath, $content);
+
+        $this->uploadedFiles[] = $absolutePath;
+    }
+
+    #[Given('the system backup storage is unavailable')]
+    public function theSystemBackupStorageIsUnavailable(): void
+    {
+        $this->getSystemBackupStorage()->markUnavailable();
+    }
+
+    #[Given('the system backup storage fails to delete')]
+    public function theSystemBackupStorageFailsToDelete(): void
+    {
+        $this->getSystemBackupStorage()->failDeletes();
+    }
+
+    #[Given('the database dump fails')]
+    public function theDatabaseDumpFails(): void
+    {
+        $dumper = $this->client->getContainer()->get(InMemoryDatabaseDumper::class);
+
+        Assert::assertInstanceOf(InMemoryDatabaseDumper::class, $dumper);
+
+        $dumper->failWith('mysqldump: command not found');
+    }
+
+    #[Given('a system backup with status :status started :days days ago')]
+    public function aSystemBackupWithStatusStartedDaysAgo(string $status, int $days): void
+    {
+        $startedAt = new \DateTimeImmutable(sprintf('-%d days', $days));
+        $status = SystemBackupStatus::from($status);
+
+        $systemBackup = SystemBackupStatus::Failed === $status
+            ? SystemBackupMother::failed($startedAt)
+            : SystemBackupMother::completed($startedAt, $status);
+
+        $this->getSystemBackupRepository()->add($systemBackup);
+
+        if (null !== $systemBackup->dumpPath()) {
+            $this->getSystemBackupStorage()->write($systemBackup->dumpPath(), $this->localFile('dump'));
+        }
+
+        if (null !== $systemBackup->secretsPath()) {
+            $this->getSystemBackupStorage()->write($systemBackup->secretsPath(), $this->localFile('secrets'));
+        }
+    }
+
+    #[Given('the latest system backup dump is downloaded to :path')]
+    public function theLatestSystemBackupDumpIsDownloadedTo(string $path): void
+    {
+        $dumpPath = $this->getSystemBackupRepository()->findLatestSuccessful()?->dumpPath();
+
+        Assert::assertNotNull($dumpPath);
+
+        $stream = $this->getSystemBackupStorage()->read($dumpPath);
+        file_put_contents($path, $stream);
+        fclose($stream);
+    }
+
+    #[Then('the system backup storage contains a database dump')]
+    public function theSystemBackupStorageContainsADatabaseDump(): void
+    {
+        $dumpPath = $this->getSystemBackupRepository()->findLatestSuccessful()?->dumpPath();
+
+        Assert::assertNotNull($dumpPath);
+        Assert::assertStringStartsWith('test/database/', $dumpPath);
+        Assert::assertTrue($this->getSystemBackupStorage()->exists($dumpPath));
+    }
+
+    #[Then('the system backup storage contains file :path')]
+    public function theSystemBackupStorageContainsFile(string $path): void
+    {
+        $relativeUploadsDir = substr($this->uploadsDir(), strlen(rtrim($this->projectDir(), '/')) + 1);
+
+        Assert::assertTrue($this->getSystemBackupStorage()->exists(sprintf('test/files/%s/%s.enc', $relativeUploadsDir, $path)));
+    }
+
+    #[Then('file :path exists in the uploads directory with content :content')]
+    public function fileExistsInTheUploadsDirectoryWithContent(string $path, string $content): void
+    {
+        $absolutePath = $this->uploadsDir() . '/' . $path;
+
+        Assert::assertFileExists($absolutePath);
+        Assert::assertSame($content, file_get_contents($absolutePath));
+    }
+
     /**
      * @param \Closure(ChoiceFormField): string $value
      */
@@ -780,6 +894,41 @@ final class LibraryContext implements Context
     private function getBackupStorage(): InMemoryMediaStorage
     {
         return $this->getInMemoryStorage('library.media_storage.backup_in_memory');
+    }
+
+    private function getSystemBackupStorage(): InMemoryMediaStorage
+    {
+        return $this->getInMemoryStorage('library.system_backup_storage_in_memory');
+    }
+
+    private function getSystemBackupRepository(): InMemorySystemBackupRepository
+    {
+        $systemBackups = $this->client->getContainer()->get(InMemorySystemBackupRepository::class);
+
+        Assert::assertInstanceOf(InMemorySystemBackupRepository::class, $systemBackups);
+
+        return $systemBackups;
+    }
+
+    private function uploadsDir(): string
+    {
+        return (string) $this->client->getContainer()->getParameter('app.uploads_dir');
+    }
+
+    private function projectDir(): string
+    {
+        return (string) $this->client->getContainer()->getParameter('kernel.project_dir');
+    }
+
+    private function localFile(string $contents): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'behat-system-backup-');
+
+        Assert::assertNotFalse($path);
+
+        file_put_contents($path, $contents);
+
+        return $path;
     }
 
     private function getMediaBackupRepository(): InMemoryMediaBackupRepository

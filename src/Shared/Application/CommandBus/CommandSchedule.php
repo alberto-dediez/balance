@@ -10,6 +10,7 @@ use App\Changelog\Application\Announcement\PublishScheduled\PublishScheduledAnno
 use App\DataExchange\Application\Exportation\Purge\PurgeExpiredExportationsRequest;
 use App\Library\Application\Media\RunBackup\RunMediaBackupRequest;
 use App\Library\Application\Media\SyncStorage\SyncMediaStorageRequest;
+use App\Library\Application\SystemBackup\Run\RunSystemBackupRequest;
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsRequest;
 use App\Security\Application\SignatureEnvelope\Expire\ExpireSignatureEnvelopesRequest;
 use App\Security\Application\SignatureRequest\PurgeExpired\PurgeExpiredSignatureRequestsRequest;
@@ -57,6 +58,11 @@ class CommandSchedule
                 id: 'library:run-media-backup',
                 command: new RunMediaBackupRequest(new \DateTimeImmutable('NOW')),
                 time: '04:00',
+            ),
+            ScheduledCommand::dailyAt(
+                id: 'library:run-system-backup',
+                command: new RunSystemBackupRequest(new \DateTimeImmutable('NOW')),
+                time: '04:30',
             ),
             ScheduledCommand::everyMinutes(
                 id: 'assistant:expire-stale-work',

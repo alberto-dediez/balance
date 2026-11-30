@@ -1,0 +1,58 @@
+{% extends '@shared/layout/list.html.twig' %}
+
+{% set page_title = 'Copias de seguridad' | trans %}
+
+{% block list_top %}
+    {% if not enabled %}
+        <twig:Alert type="warning">{{ 'La copia de seguridad del sistema está desactivada' | trans }}</twig:Alert>
+    {% endif %}
+{% endblock %}
+
+{% block table %}
+    {% set columns = [
+        {
+            'label': 'Inicio' | trans,
+            'sortable': true,
+            'sortableBy': 'default'
+        }, {
+            'label': 'Duración' | trans
+        }, {
+            'label': 'Estado' | trans,
+            'sortable': true,
+            'sortableBy': 'status'
+        }, {
+            'label': 'Base de datos' | trans
+        }, {
+            'label': 'Ficheros copiados' | trans
+        }, {
+            'label': 'Sin cambios' | trans
+        }, {
+            'label': 'Con error' | trans
+        }
+    ] %}
+
+    <twig:List:Table :columns="columns" :elements="systemBackups">
+        <td>{{ element.startedAt | date('d/m/Y H:i') }}</td>
+        <td>{{ element.duration is null ? '---' : '%d min %02d s' | format(element.duration // 60, element.duration % 60) }}</td>
+        <td>{% include '@library/admin/system-backups/_status_badge.html.twig' with {'systemBackup': element} %}</td>
+        <td>
+            {% if element.dumpSize is null %}
+                ---
+            {% else %}
+                {{ element.dumpSize | file_size }}
+                {% if element.dumpPurgedAt %}
+                    <span class="badge bg-secondary-subtle text-secondary">{{ 'Purgada' | trans }}</span>
+                {% endif %}
+            {% endif %}
+        </td>
+        <td>{{ element.filesCopied }}</td>
+        <td>{{ element.filesUnchanged }}</td>
+        <td>
+            {% if element.filesFailed > 0 %}
+                <span class="text-danger">{{ element.filesFailed }}</span>
+            {% else %}
+                {{ element.filesFailed }}
+            {% endif %}
+        </td>
+    </twig:List:Table>
+{% endblock %}

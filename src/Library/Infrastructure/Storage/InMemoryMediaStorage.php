@@ -21,6 +21,8 @@ class InMemoryMediaStorage implements MediaStorage
 
     private bool $available = true;
 
+    private bool $failDeletes = false;
+
     public function markUnavailable(): void
     {
         $this->available = false;
@@ -29,6 +31,11 @@ class InMemoryMediaStorage implements MediaStorage
     public function markAvailable(): void
     {
         $this->available = true;
+    }
+
+    public function failDeletes(): void
+    {
+        $this->failDeletes = true;
     }
 
     public function store(MediaId $mediaId, ?AccountId $accountId, string $extension, string $localPath): string
@@ -72,6 +79,10 @@ class InMemoryMediaStorage implements MediaStorage
     public function delete(string $path): void
     {
         $this->assertAvailable($path);
+
+        if ($this->failDeletes) {
+            throw new NotStoredMediaException(sprintf('Unable to delete media file "%s"', $path));
+        }
 
         unset($this->contents[$path]);
     }
