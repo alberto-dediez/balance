@@ -17,7 +17,7 @@
             <span class="visually-hidden">{% trans -%}notificaciones sin leer{%- endtrans %}</span>
         </span>
     </a>
-    <div class="dropdown-menu content-dd dropdown-menu-end dropdown-menu-animate-up" aria-labelledby="drop-notifications"
+    <div class="dropdown-menu content-dd dropdown-menu-end dropdown-menu-animate-up topbar-notifications__menu" aria-labelledby="drop-notifications"
          data-notifications-menu>
         <div class="d-flex align-items-center justify-content-between py-3 px-7">
             <h5 class="mb-0 fs-5 fw-semibold">{% trans -%}Notificaciones{%- endtrans %}</h5>
@@ -29,26 +29,36 @@
         <div class="message-body">
             <div data-notifications-list>
                 {% for notification in this.latest %}
-                    <div class="d-flex align-items-center border-top">
+                    <div class="d-flex align-items-center border-top topbar-notifications__item">
                         <a href="{{ path('notification_show', {'id': notification.id}) }}" class="py-3 ps-7 pe-2 d-flex align-items-center flex-grow-1 text-reset text-decoration-none topbar-notifications__link">
-                            <span class="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded round">
+                            <span class="d-flex align-items-center justify-content-center flex-shrink-0 bg-primary-subtle text-primary rounded round">
                                 <twig:Icon name="solar:bell-bing-line-duotone" />
                             </span>
-                            <div class="ps-3">
-                                <h6 class="mb-1 fw-semibold">{{ notification.subject }}</h6>
-                                <span class="fs-2 d-block text-body-secondary text-truncate topbar-notifications__body">{{ notification.body | striptags }}</span>
+                            <div class="ps-3 topbar-notifications__text">
+                                <h6 class="mb-1 fw-semibold text-truncate">{{ notification.subject }}</h6>
+                                <span class="fs-2 d-block text-body-secondary text-truncate">{{ notification.body | striptags }}</span>
                                 <span class="fs-1 d-block text-body-secondary">{{ notification.createdAt | date('d/m/Y H:i') }}</span>
                             </div>
                         </a>
-                        <a href="{{ path('notification_mark_read', {'id': notification.id, '_token': csrf_token('mark_as_read')}) }}"
-                           class="p-2 me-5 text-body-secondary"
-                           title="{{ 'Marcar como leída' | trans }}"
-                           data-controller="notification-mark-read"
-                           data-action="notification-mark-read#mark"
-                           data-notification-mark-read-id-value="{{ notification.id }}"
-                           data-notification-mark-read-widget-url-value="{{ path('notifications_widget') }}">
-                            <twig:Icon name="solar:check-read-line-duotone" size="lg" />
-                        </a>
+                        <div class="d-flex align-items-center justify-content-end flex-shrink-0 me-5 topbar-notifications__actions">
+                            {% if notification | notification_link %}
+                                <a href="{{ path('notification_open', {'id': notification.id, '_token': csrf_token('mark_as_read')}) }}"
+                                   class="d-flex align-items-center justify-content-center text-body-secondary topbar-notifications__action"
+                                   title="{{ 'Ir al enlace' | trans }}"
+                                   data-notifications-open>
+                                    <twig:Icon name="solar:link-round-angle-line-duotone" size="lg" />
+                                </a>
+                            {% endif %}
+                            <a href="{{ path('notification_mark_read', {'id': notification.id, '_token': csrf_token('mark_as_read')}) }}"
+                               class="d-flex align-items-center justify-content-center text-body-secondary topbar-notifications__action"
+                               title="{{ 'Marcar como leída' | trans }}"
+                               data-controller="notification-mark-read"
+                               data-action="notification-mark-read#mark"
+                               data-notification-mark-read-id-value="{{ notification.id }}"
+                               data-notification-mark-read-widget-url-value="{{ path('notifications_widget') }}">
+                                <twig:Icon name="solar:check-read-line-duotone" size="lg" />
+                            </a>
+                        </div>
                     </div>
                 {% endfor %}
             </div>

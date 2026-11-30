@@ -3325,6 +3325,10 @@
         <source>Descargar sello de tiempo de la firma {n}</source>
         <target>Download timestamp of signature {n}</target>
       </trans-unit>
+      <trans-unit id="BMEmWfz" resname="Ir al enlace">
+        <source>Ir al enlace</source>
+        <target>Go to link</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

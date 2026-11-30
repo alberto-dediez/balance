@@ -91,3 +91,24 @@ Feature:
         When I am logged as "user1@dediez.software"
         When I request "/es/notifications/99999999-9999-9999-9999-999999999999/read" by ajax with csrf token "mark_as_read"
         Then the response status should be 404
+
+    Scenario: The widget offers to go to the link of a notification
+        Given user "user1@dediez.software" with role "ROLE_USER" exists
+        Given notification with id "11111111-1111-1111-1111-111111111111" for user "user1@dediez.software" linking to "/es/notifications" exists
+        When I am logged as "user1@dediez.software"
+        When I go to "/es/notifications/widget"
+        Then I see a link with title "Ir al enlace"
+
+    Scenario: The widget does not offer to go to the link of a notification without link
+        Given user "user1@dediez.software" with role "ROLE_USER" exists
+        Given notification with id "11111111-1111-1111-1111-111111111111" for user "user1@dediez.software" exists
+        When I am logged as "user1@dediez.software"
+        When I go to "/es/notifications/widget"
+        Then I do not see a link with title "Ir al enlace"
+
+    Scenario: The widget does not offer to go to an external link
+        Given user "user1@dediez.software" with role "ROLE_USER" exists
+        Given notification with id "11111111-1111-1111-1111-111111111111" for user "user1@dediez.software" linking to "https://example.com/x" exists
+        When I am logged as "user1@dediez.software"
+        When I go to "/es/notifications/widget"
+        Then I do not see a link with title "Ir al enlace"
