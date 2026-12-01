@@ -17,7 +17,7 @@ COMPOSER_EXTERNAL = docker run --rm -v $(CURDIR):/app -w /app composer:latest
 
 # Misc
 .DEFAULT_GOAL = help
-.PHONY        : help build up start down logs sh composer vendor sf cc
+.PHONY        : help build up start down stop logs sh composer vendor sf cc
 
 ## —— 🎵 🐳 The Symfony Makefile 🐳 🎵 ——————————————————————————————————
 help: ## Outputs this help screen
@@ -34,6 +34,9 @@ start: build up ## Build and start the containers
 
 down: ## Stop the docker hub
 	@$(DOCKER_COMP) down --remove-orphans
+
+stop: ## Stop the containers keeping them and their network (faster than down, frees memory and ports)
+	@$(DOCKER_COMP) stop
 
 logs: ## Show live logs
 	@$(DOCKER_COMP) logs --tail=0 --follow
