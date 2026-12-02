@@ -75,9 +75,29 @@ class TwoFactorTokenCreatedListenerTest extends TestCase
         $this->assertInstanceOf(UsernamePasswordToken::class, $event->getAuthenticatedToken());
     }
 
-    public function testSsoLoginWithEmailMethodIsNotReplaced(): void
+    public function testSsoLoginWithEmailMethodIsReplaced(): void
     {
         $event = $this->ssoEvent(UserMother::withTwoFactorMethod('user@dediez.software', TwoFactorMethod::Email));
+
+        $this->createSUT(new InMemoryTwoFactorPolicy(ssoEnabled: true))($event);
+
+        $token = $event->getAuthenticatedToken();
+        $this->assertInstanceOf(TwoFactorToken::class, $token);
+        $this->assertTrue($token->rememberMeRequested());
+    }
+
+    public function testSsoLoginWithoutMethodInRequiredModeIsReplaced(): void
+    {
+        $event = $this->ssoEvent(UserMother::registeredUser());
+
+        $this->createSUT(new InMemoryTwoFactorPolicy(required: true, ssoEnabled: true))($event);
+
+        $this->assertInstanceOf(TwoFactorToken::class, $event->getAuthenticatedToken());
+    }
+
+    public function testSsoLoginWithoutMethodInOptionalModeIsNotReplaced(): void
+    {
+        $event = $this->ssoEvent(UserMother::registeredUser());
 
         $this->createSUT(new InMemoryTwoFactorPolicy(ssoEnabled: true))($event);
 

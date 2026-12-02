@@ -23,11 +23,7 @@ class EffectiveTwoFactorMethod
 
     public function resolveForSso(User $user): ?TwoFactorMethod
     {
-        if (!$this->policy->isSsoEnabled()) {
-            return null;
-        }
-
-        return TwoFactorMethod::Totp === $this->resolve($user) ? TwoFactorMethod::Totp : null;
+        return $this->policy->isSsoEnabled() ? $this->resolve($user) : null;
     }
 
     public function isFallback(User $user): bool

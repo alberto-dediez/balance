@@ -137,6 +137,7 @@ services:
     App\Security\Infrastructure\UI\Web\Sso\SsoController:
         arguments:
             $defaultLocale: '%app.locale_default%'
+            $localeList: '%app.locale_list%'
 
     App\Security\Infrastructure\Sso\Bioscore\BioscoreSsoProvider:
         arguments:

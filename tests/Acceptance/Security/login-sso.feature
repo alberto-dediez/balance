@@ -75,6 +75,13 @@ Feature:
         Then I am redirected to "/en/login"
         Then I see a text "Sign-in with the identity provider could not be completed."
 
+    Scenario: A failure ignores a requested language that is not enabled
+        Given the SSO provider "google" fails
+        When I go to "/login/sso/google?locale=fr"
+        Then the response status should be 302
+        When I go to "/login/sso/google/callback"
+        Then I am redirected to "/es/login"
+
     Scenario: The callback of an unknown provider is rejected
         When I go to "/login/sso/github/callback"
         Then I am redirected to "/es/login"

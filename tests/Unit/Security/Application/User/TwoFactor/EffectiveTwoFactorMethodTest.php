@@ -80,13 +80,32 @@ class EffectiveTwoFactorMethodTest extends TestCase
         $this->assertEquals(TwoFactorMethod::Totp, $sut->resolveForSso(UserMother::withTwoFactorMethod('user@dediez.software', TwoFactorMethod::Totp)));
     }
 
-    public function testSsoWithSsoFlagEnabledAndAnyOtherMethodHasNoTwoFactor(): void
+    public function testSsoWithSsoFlagEnabledAndEmailMethodUsesEmail(): void
+    {
+        $sut = $this->createSUT(new InMemoryTwoFactorPolicy(ssoEnabled: true));
+
+        $this->assertEquals(TwoFactorMethod::Email, $sut->resolveForSso(UserMother::withTwoFactorMethod('user@dediez.software', TwoFactorMethod::Email)));
+    }
+
+    public function testSsoWithSsoFlagEnabledInRequiredModeWithoutMethodUsesEmail(): void
     {
         $sut = $this->createSUT(new InMemoryTwoFactorPolicy(required: true, ssoEnabled: true));
 
+        $this->assertEquals(TwoFactorMethod::Email, $sut->resolveForSso(UserMother::registeredUser()));
+    }
+
+    public function testSsoWithSsoFlagEnabledInOptionalModeWithoutMethodHasNoTwoFactor(): void
+    {
+        $sut = $this->createSUT(new InMemoryTwoFactorPolicy(ssoEnabled: true));
+
         $this->assertNull($sut->resolveForSso(UserMother::registeredUser()));
-        $this->assertNull($sut->resolveForSso(UserMother::withTwoFactorMethod('email@dediez.software', TwoFactorMethod::Email)));
-        $this->assertNull($sut->resolveForSso(UserMother::withTwoFactorMethod('totp@dediez.software', TwoFactorMethod::Totp, InMemoryTotpAuthenticator::UNREADABLE_SECRET)));
+    }
+
+    public function testSsoWithSsoFlagEnabledAndUnreadableTotpFallsBackToEmail(): void
+    {
+        $sut = $this->createSUT(new InMemoryTwoFactorPolicy(ssoEnabled: true));
+
+        $this->assertEquals(TwoFactorMethod::Email, $sut->resolveForSso(UserMother::withTwoFactorMethod('user@dediez.software', TwoFactorMethod::Totp, InMemoryTotpAuthenticator::UNREADABLE_SECRET)));
     }
 
     private function createSUT(InMemoryTwoFactorPolicy $policy): EffectiveTwoFactorMethod
