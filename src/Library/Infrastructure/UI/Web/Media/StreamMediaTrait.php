@@ -25,12 +25,21 @@ trait StreamMediaTrait
             fclose($stream);
         });
 
+        $inline = !$asAttachment && SafeInlineMimeTypes::allows($response->mimeType);
+
         $streamedResponse->headers->set('Content-Type', $response->mimeType);
         $streamedResponse->headers->set(
             'Content-Disposition',
-            $asAttachment
-                ? ContentDisposition::attachment($response->fileName)
-                : ContentDisposition::inline($response->fileName),
+            $inline
+                ? ContentDisposition::inline($response->fileName)
+                : ContentDisposition::attachment($response->fileName),
+        );
+        $streamedResponse->headers->set('X-Content-Type-Options', 'nosniff');
+        $streamedResponse->headers->set(
+            'Content-Security-Policy',
+            'application/pdf' === strtolower(trim((string) strtok($response->mimeType, ';')))
+                ? "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; object-src 'self'"
+                : "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
         );
 
         return $streamedResponse;

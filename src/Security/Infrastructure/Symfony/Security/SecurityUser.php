@@ -25,9 +25,21 @@ class SecurityUser extends User implements UserInterface, PasswordAuthenticatedU
         return $roles;
     }
 
-    public function eraseCredentials(): void
+    #[\Deprecated]
+    public function eraseCredentials(): void {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
     {
-        $this->password = '';
+        $data = get_object_vars($this);
+
+        if ('' !== $this->password) {
+            $data['password'] = hash('crc32c', $this->password);
+        }
+
+        return $data;
     }
 
     public function getUserIdentifier(): string
@@ -44,7 +56,17 @@ class SecurityUser extends User implements UserInterface, PasswordAuthenticatedU
 
     public function isEqualTo(UserInterface $user): bool
     {
-        return $user->getUserIdentifier() === $this->getUserIdentifier() && $user->getRoles() == $this->getRoles();
+        if ($user->getUserIdentifier() !== $this->getUserIdentifier() || $user->getRoles() != $this->getRoles()) {
+            return false;
+        }
+
+        if (!$user instanceof PasswordAuthenticatedUserInterface || '' === $this->password) {
+            return false;
+        }
+
+        $password = $user->getPassword() ?? '';
+
+        return $this->password === hash('crc32c', $password) || $this->password === $password;
     }
 
     public function __construct(User $user)

@@ -17,3 +17,12 @@ Feature:
         When I am logged as "user1@dediez.software"
         When I go to "/es/admin/signature-requests"
         Then the response status should be 403
+
+    Scenario: The previous requests list has no registration and links back to the new list
+        Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+        Given signature request with id "1111" and account "account-1" exists
+        When I am logged as "admin@dediez.software"
+        When I go to "/es/admin/signature-requests"
+        Then the response status should be 200
+        Then I do not see a link with name "Registrar"
+        Then I see a link "Volver a solicitudes de firma" to "/es/admin/signatures"

@@ -10,6 +10,7 @@ use App\Assistant\Infrastructure\UI\Web\Shortcut\AssistantShortcutProvider;
 use App\Security\Domain\Model\User\User;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryUserRepository;
 use App\Security\Infrastructure\Symfony\Security\LoggedUser;
+use App\Shared\Application\Shortcut\Shortcut;
 use App\Tests\Unit\Assistant\Application\Conversation\ConversationAuthorizerMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +24,9 @@ class AssistantShortcutProviderTest extends TestCase
 
         $shortcuts = $this->provider($admin)->shortcuts($admin);
 
-        $this->assertCount(1, $shortcuts);
+        $this->assertCount(2, $shortcuts);
+        $this->assertSame(['a', 'shift+a'], array_map(static fn(Shortcut $shortcut): string => $shortcut->combination->id(), $shortcuts));
+        $this->assertSame(AssistantShortcutProvider::NEW_CONVERSATION_EVENT, $shortcuts[1]->event);
     }
 
     public function testAnAdminImpersonatedByASuperAdminDoesNotGetTheShortcut(): void

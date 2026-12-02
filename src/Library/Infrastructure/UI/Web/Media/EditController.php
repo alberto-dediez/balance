@@ -57,6 +57,8 @@ class EditController extends AbstractController
         $failed = false;
 
         try {
+            $authorizer->denyUnlessCanDoThat($media, Action::Edit, $user);
+
             $needsRedirect = $this->edit($request, $form, function ($form) use ($updateMedia, $user, &$failed): void {
                 $mediaRequest = $form->getData();
 

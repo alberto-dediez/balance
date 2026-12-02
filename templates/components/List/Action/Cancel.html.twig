@@ -1,0 +1,13 @@
+{% props path %}
+
+{% set separator = '?' in path ? '&' : '?' %}
+
+<twig:List:Action path="{{ path ~ separator ~ '_token=' ~ csrf_token('cancel') | url_encode }}"
+    title="{{ 'Cancelar' | trans }}"
+    class="text-danger"
+    data-controller="confirm"
+    data-confirm-text-param="{{ '¿Seguro que quieres cancelar esta solicitud de firma? Los enlaces dejarán de funcionar' | trans }}"
+    data-action="confirm#link:prevent"
+>
+    <twig:Icon name="solar:close-circle-line-duotone" size="lg" />
+</twig:List:Action>

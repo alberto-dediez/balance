@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelope" table="signature_envelopes">
+        <indexes>
+            <index name="idx_signature_envelope_status_expires" columns="status,expires_at"/>
+            <index name="idx_signature_envelope_account" columns="account_id"/>
+        </indexes>
+
+        <id name="id" type="signature_envelope_id" column="id">
+            <generator strategy="NONE" />
+        </id>
+
+        <embedded name="documentToSign" class="App\Security\Domain\Model\SignatureRequest\DocumentReference" use-column-prefix="true" column-prefix="doc_" />
+        <embedded name="auditTrail" class="App\Security\Domain\Model\SignatureRequest\DocumentReference" use-column-prefix="true" column-prefix="audit_trail_" />
+
+        <field name="auditTrailSeal" type="string" length="64" column="audit_trail_seal" nullable="true"/>
+        <field name="auditTrailTimestampSha256" type="string" length="64" column="audit_trail_timestamp_sha256" nullable="true"/>
+        <field name="status" type="string" length="20" enum-type="App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeStatus" nullable="false"/>
+        <field name="accountId" type="account_id" column="account_id" nullable="true"/>
+        <field name="requestedBy" type="user_id" column="requested_by" nullable="true"/>
+        <field name="otpRequired" type="boolean" column="otp_required" nullable="false"/>
+        <field name="expiresAt" type="datetime_immutable" column="expires_at" nullable="false"/>
+        <field name="registeredAt" type="datetime_immutable" column="registered_at" nullable="false"/>
+        <field name="updatedAt" type="datetime_immutable" column="updated_at" nullable="true"/>
+        <field name="completedAt" type="datetime_immutable" column="completed_at" nullable="true"/>
+        <field name="cancelledAt" type="datetime_immutable" column="cancelled_at" nullable="true"/>
+        <field name="cancelledBy" type="user_id" column="cancelled_by" nullable="true"/>
+
+        <one-to-many field="signers" target-entity="App\Security\Domain\Model\SignatureEnvelope\EnvelopeSigner" mapped-by="envelope" orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+            <order-by>
+                <order-by-field name="position" direction="ASC"/>
+            </order-by>
+        </one-to-many>
+
+        <one-to-many field="evidences" target-entity="App\Security\Domain\Model\SignatureEnvelope\EnvelopeEvidence" mapped-by="envelope" orphan-removal="true" fetch="EXTRA_LAZY">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+            <order-by>
+                <order-by-field name="occurredAt" direction="ASC"/>
+                <order-by-field name="id" direction="ASC"/>
+            </order-by>
+        </one-to-many>
+    </entity>
+
+</doctrine-mapping>

@@ -23,6 +23,7 @@ doctrine:
             brand_id: App\Property\Infrastructure\Persistence\Doctrine\Type\BrandIdType
             company_id: App\Property\Infrastructure\Persistence\Doctrine\Type\CompanyIdType
             signature_request_id: App\Security\Infrastructure\Persistence\Doctrine\Type\SignatureRequestIdType
+            signature_envelope_id: App\Security\Infrastructure\Persistence\Doctrine\Type\SignatureEnvelopeIdType
             api_token_id: App\Security\Infrastructure\Persistence\Doctrine\Type\ApiTokenIdType
             email_log_id: App\Security\Infrastructure\Persistence\Doctrine\Type\EmailLogIdType
             two_factor_method: App\Security\Infrastructure\Persistence\Doctrine\Type\TwoFactorMethodType
@@ -31,6 +32,8 @@ doctrine:
             job_progress_id: App\Shared\Infrastructure\Persistence\Doctrine\Type\JobProgressIdType
             job_progress_key: App\Shared\Infrastructure\Persistence\Doctrine\Type\JobProgressKeyType
             employee_id: App\HumanResources\Infrastructure\Persistence\Doctrine\Type\EmployeeIdType
+            system_backup_id: App\Library\Infrastructure\Persistence\Doctrine\Type\SystemBackupIdType
+            system_backup_path: App\Library\Infrastructure\Persistence\Doctrine\Type\SystemBackupPathType
             folder_id: App\Library\Infrastructure\Persistence\Doctrine\Type\FolderIdType
             announcement_id: App\Changelog\Infrastructure\Persistence\Doctrine\Type\AnnouncementIdType
             youtube_video: App\Changelog\Infrastructure\Persistence\Doctrine\Type\YouTubeVideoType

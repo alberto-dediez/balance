@@ -32,6 +32,7 @@ trait StreamManualTrait
                 ? ContentDisposition::attachment($response->fileName)
                 : ContentDisposition::inline($response->fileName),
         );
+        $streamedResponse->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $streamedResponse;
     }

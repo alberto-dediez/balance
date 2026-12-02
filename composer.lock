@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6b1fa90e67a9925cdd81bbc21c96c646",
+    "content-hash": "51d91633a26f9c5a67c618fa690fa1c1",
     "packages": [
         {
             "name": "async-aws/core",
@@ -16140,7 +16140,8 @@
         "ext-ctype": "*",
         "ext-iconv": "*",
         "ext-intl": "*",
-        "ext-openssl": "*"
+        "ext-openssl": "*",
+        "ext-sodium": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

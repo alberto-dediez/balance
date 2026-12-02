@@ -1,0 +1,25 @@
+<div class="border rounded p-3 mb-3" data-form-collection-target="row">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <span class="badge bg-primary-subtle text-primary">
+            {{ 'Firmante' | trans }} <span data-form-collection-target="position">{{ position }}</span>
+        </span>
+        <button type="button"
+            class="btn btn-sm btn-outline-danger"
+            data-action="form-collection#remove"
+            data-form-collection-target="removeButton"
+        >
+            <twig:Icon name="solar:trash-bin-trash-line-duotone" size="lg" class="me-2" />
+            {{ 'Quitar' | trans }}
+        </button>
+    </div>
+    {{ form_errors(signer) }}
+    <div class="row">
+        <div class="col-md-6">{{ form_row(signer.name) }}</div>
+        <div class="col-md-6">{{ form_row(signer.locale) }}</div>
+        <div class="col-md-4">{{ form_row(signer.notificationChannel) }}</div>
+        <div class="col-md-4">{{ form_row(signer.email) }}</div>
+        {% if signer.phone is defined %}
+            <div class="col-md-4">{{ form_row(signer.phone) }}</div>
+        {% endif %}
+    </div>
+</div>

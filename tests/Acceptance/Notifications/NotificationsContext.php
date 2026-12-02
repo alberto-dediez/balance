@@ -57,6 +57,22 @@ final class NotificationsContext implements Context
         $this->getNotificationRepository()->add($notification);
     }
 
+    #[Given('notification with id :notificationId for user :username linking to :target exists')]
+    public function notificationWithIdForUserLinkingToExists(string $notificationId, string $username, string $target): void
+    {
+        $user = $this->getUserRepository()->findByUsername($username);
+
+        Assert::assertNotNull($user, sprintf('User "%s" not found', $username));
+
+        $notification = NotificationMother::from(
+            recipientId: $user->id(),
+            body: sprintf('<p>Cuerpo <a href="%s">Ver</a></p>', $target),
+            id: new NotificationId($notificationId),
+        );
+
+        $this->getNotificationRepository()->add($notification);
+    }
+
     #[Given('notification with id :notificationId for user :username is read')]
     public function notificationWithIdForUserIsRead(string $notificationId, string $username): void
     {

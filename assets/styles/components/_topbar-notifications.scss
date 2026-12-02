@@ -2,10 +2,24 @@
     margin-top: 10px;
 }
 
-.topbar-notifications__link {
+.topbar-notifications__menu {
+    @include media-breakpoint-up(md) {
+        &.content-dd {
+            width: 420px;
+        }
+    }
+}
+
+.topbar-notifications__link,
+.topbar-notifications__text {
     min-width: 0;
 }
 
-.topbar-notifications__body {
-    max-width: 190px;
+.topbar-notifications__actions {
+    width: 80px;
+}
+
+.topbar-notifications__action {
+    width: 40px;
+    height: 40px;
 }

@@ -18,10 +18,15 @@ use Symfony\Component\DependencyInjection\Attribute\When;
 #[When(env: 'prod')]
 class OvhMediaStorage implements MediaStorage
 {
+    private const int MULTIPART_THRESHOLD = 104857600;
+    private const int PART_SIZE = 67108864;
+
     public function __construct(
         private readonly S3Client $client,
         private readonly string $bucket,
         private readonly string $prefix,
+        private readonly int $multipartThreshold = self::MULTIPART_THRESHOLD,
+        private readonly int $partSize = self::PART_SIZE,
     ) {}
 
     public function store(MediaId $mediaId, ?AccountId $accountId, string $extension, string $localPath): string
@@ -41,14 +46,20 @@ class OvhMediaStorage implements MediaStorage
             throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path));
         }
 
+        $size = (int) filesize($localPath);
+
         try {
-            $this->client->putObject([
-                'Bucket' => $this->bucket,
-                'Key' => $this->key($path),
-                'Body' => $stream,
-                'ContentLength' => (int) filesize($localPath),
-                'ContentType' => $this->mimeType($localPath),
-            ])->resolve();
+            if ($size > $this->multipartThreshold) {
+                $this->putInParts($path, $stream, $localPath);
+            } else {
+                $this->client->putObject([
+                    'Bucket' => $this->bucket,
+                    'Key' => $this->key($path),
+                    'Body' => $stream,
+                    'ContentLength' => $size,
+                    'ContentType' => $this->mimeType($localPath),
+                ])->resolve();
+            }
         } catch (Exception $exception) {
             throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path), 0, $exception);
         } finally {
@@ -106,6 +117,96 @@ class OvhMediaStorage implements MediaStorage
         }
 
         return Waiter::STATE_SUCCESS === $state;
+    }
+
+    /**
+     * @param resource $stream
+     */
+    private function putInParts(string $path, mixed $stream, string $localPath): void
+    {
+        $uploadId = $this->client->createMultipartUpload([
+            'Bucket' => $this->bucket,
+            'Key' => $this->key($path),
+            'ContentType' => $this->mimeType($localPath),
+        ])->getUploadId();
+
+        if (null === $uploadId || '' === $uploadId) {
+            throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path));
+        }
+
+        try {
+            $parts = [];
+            $partNumber = 1;
+
+            while ('' !== $body = $this->readPart($stream)) {
+                $etag = $this->client->uploadPart([
+                    'Bucket' => $this->bucket,
+                    'Key' => $this->key($path),
+                    'PartNumber' => $partNumber,
+                    'UploadId' => $uploadId,
+                    'Body' => $body,
+                    'ContentLength' => strlen($body),
+                ])->getEtag();
+
+                if (null === $etag) {
+                    throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path));
+                }
+
+                $parts[] = ['ETag' => $etag, 'PartNumber' => $partNumber];
+                ++$partNumber;
+            }
+
+            $etag = $this->client->completeMultipartUpload([
+                'Bucket' => $this->bucket,
+                'Key' => $this->key($path),
+                'UploadId' => $uploadId,
+                'MultipartUpload' => ['Parts' => $parts],
+            ])->getEtag();
+
+            if (null === $etag || '' === $etag) {
+                throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path));
+            }
+        } catch (\Throwable $exception) {
+            $this->abort($path, $uploadId);
+
+            if ($exception instanceof NotStoredMediaException) {
+                throw $exception;
+            }
+
+            throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path), 0, $exception);
+        }
+    }
+
+    /**
+     * @param resource $stream
+     */
+    private function readPart(mixed $stream): string
+    {
+        $buffer = '';
+
+        while (strlen($buffer) < $this->partSize && !feof($stream)) {
+            $chunk = fread($stream, max(1, $this->partSize - strlen($buffer)));
+
+            if (false === $chunk) {
+                throw new NotStoredMediaException('Unable to read the local file');
+            }
+
+            $buffer .= $chunk;
+        }
+
+        return $buffer;
+    }
+
+    private function abort(string $path, string $uploadId): void
+    {
+        try {
+            $this->client->abortMultipartUpload([
+                'Bucket' => $this->bucket,
+                'Key' => $this->key($path),
+                'UploadId' => $uploadId,
+            ])->resolve();
+        } catch (Exception) {
+        }
     }
 
     private function key(string $path): string

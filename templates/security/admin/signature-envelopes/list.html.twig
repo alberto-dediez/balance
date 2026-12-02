@@ -1,0 +1,64 @@
+{% extends '@shared/layout/list.html.twig' %}
+
+{% set page_title = 'Solicitudes de firma' | trans %}
+
+{% block table %}
+    {% set columns = [
+        {
+            'label': 'Documento' | trans,
+            'sortable': false
+        }, {
+            'label': 'Firmantes' | trans,
+            'sortable': false
+        }, {
+            'label': 'Cuenta' | trans,
+            'sortable': false
+        }, {
+            'label': 'Estado' | trans,
+            'sortable': true,
+            'sortableBy': 'status'
+        }, {
+            'label': 'Fecha de expiración' | trans,
+            'sortable': true,
+            'sortableBy': 'expiresAt'
+        }, {
+            'label': 'Fecha de registro' | trans,
+            'sortable': true,
+            'sortableBy': 'registeredAt'
+        }, {
+            'label': ''
+        },
+    ] %}
+
+    <twig:List:Table :columns="columns" :elements="signatureEnvelopes">
+        {% set signers = element.signers %}
+        <td>{{ element.documentToSign.filename }}</td>
+        <td>
+            {{ signers | first ? (signers | first).signer.name : '---' }}{% if signers | length > 1 %} +{{ signers | length - 1 }}{% endif %}
+            <br>
+            <small class="text-muted">{{ '{signed}/{total} firmas' | trans({'{signed}': element.signedCount, '{total}': element.signersCount}) }}</small>
+        </td>
+        <td>{{ element.accountId is not empty ? (element.accountId | account_name) : '---' }}</td>
+        <td>{% include '@security/admin/signature-envelopes/_status_badge.html.twig' with {'status': element.status} only %}</td>
+        <td>{{ element.isActive ? element.expiresAt | date('d/m/Y H:i') : '---' }}</td>
+        <td>{{ element.registeredAt | date('d/m/Y') }}</td>
+        <td>
+            <twig:List:Action:View path="{{ path('admin_signature_envelopes_show', {'signatureEnvelopeId': element.id}) }}" />
+
+            {% if element | is_authorized('history') %}
+                <twig:List:Action:History path="{{ path('admin_signature_envelopes_history', {'signatureEnvelopeId': element.id}) }}" />
+            {% endif %}
+
+            {% if element | is_authorized('remove') %}
+                <twig:List:Action:Cancel path="{{ path('admin_signature_envelopes_cancel', {'signatureEnvelopeId': element.id}) }}" />
+            {% endif %}
+        </td>
+    </twig:List:Table>
+{% endblock %}
+
+{% block list_actions %}
+    <twig:Link color="primarySubtle" path="{{ path('admin_signature_requests') }}">
+        {{ 'Solicitudes anteriores' | trans }}
+    </twig:Link>
+    <twig:Link:Register path="{{ path('admin_signature_envelopes_register') }}" />
+{% endblock list_actions %}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="es" target-language="es" datatype="plaintext" original="file.ext">
+    <header>
+      <tool tool-id="symfony" tool-name="Symfony"/>
+    </header>
+    <body>
+      <trans-unit id="W_u56BZ" resname="Registered">
+        <source>Registered</source>
+        <target>Solicitud registrada</target>
+      </trans-unit>
+      <trans-unit id="EHhkSdt" resname="LinkSent">
+        <source>LinkSent</source>
+        <target>Enlace enviado</target>
+      </trans-unit>
+      <trans-unit id="8Ql_h_n" resname="Viewed">
+        <source>Viewed</source>
+        <target>Documento abierto</target>
+      </trans-unit>
+      <trans-unit id="qt44.Ri" resname="OtpSent">
+        <source>OtpSent</source>
+        <target>Código enviado</target>
+      </trans-unit>
+      <trans-unit id="BdIHuM6" resname="OtpFailed">
+        <source>OtpFailed</source>
+        <target>Código incorrecto</target>
+      </trans-unit>
+      <trans-unit id="dM7Hy5o" resname="OtpVerified">
+        <source>OtpVerified</source>
+        <target>Código verificado</target>
+      </trans-unit>
+      <trans-unit id="FvIJG6I" resname="Signed">
+        <source>Signed</source>
+        <target>Documento firmado</target>
+      </trans-unit>
+      <trans-unit id="tp6rrPw" resname="Timestamped">
+        <source>Timestamped</source>
+        <target>Sello de tiempo obtenido</target>
+      </trans-unit>
+      <trans-unit id="9.iWJYq" resname="TimestampFailed">
+        <source>TimestampFailed</source>
+        <target>Sello de tiempo no disponible</target>
+      </trans-unit>
+      <trans-unit id="5LgCFqF" resname="Completed">
+        <source>Completed</source>
+        <target>Solicitud completada</target>
+      </trans-unit>
+      <trans-unit id="uULlIlE" resname="Cancelled">
+        <source>Cancelled</source>
+        <target>Solicitud cancelada</target>
+      </trans-unit>
+      <trans-unit id="srrpRxM" resname="Expired">
+        <source>Expired</source>
+        <target>Solicitud expirada</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

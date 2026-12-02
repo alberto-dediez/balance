@@ -460,12 +460,6 @@ final class WebContext implements Context
         Assert::assertCount(1, $button);
     }
 
-    #[Then('I see a link to :href')]
-    public function iSeeALinkToHref(string $href): void
-    {
-        Assert::assertGreaterThan(0, $this->client->getCrawler()->filterXPath(sprintf('//a[@href="%s"]', $href))->count());
-    }
-
     #[Then('I see a link :name to :path')]
     public function iSeeALinkTo(string $name, string $path): void
     {
@@ -473,6 +467,18 @@ final class WebContext implements Context
 
         Assert::assertCount(1, $links);
         Assert::assertSame($this->client->resolvePath($path), $links->attr('href'));
+    }
+
+    #[Then('I see a link to :path')]
+    public function iSeeALinkToPath(string $path): void
+    {
+        Assert::assertGreaterThan(0, $this->client->getCrawler()->filter('a[href="' . $this->client->resolvePath($path) . '"]')->count());
+    }
+
+    #[Then('I do not see a link to :path')]
+    public function iDoNotSeeALinkToPath(string $path): void
+    {
+        Assert::assertCount(0, $this->client->getCrawler()->filter('a[href="' . $this->client->resolvePath($path) . '"]'));
     }
 
     #[Then('I do not see a link with name :name')]

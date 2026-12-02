@@ -223,6 +223,11 @@ final class AcceptanceClient
         return $this->client;
     }
 
+    public function clearBearerToken(): void
+    {
+        unset($this->server['HTTP_AUTHORIZATION']);
+    }
+
     public function resolveAdminPrefix(bool $enabled): void
     {
         $this->resolveAdminPrefix = $enabled;

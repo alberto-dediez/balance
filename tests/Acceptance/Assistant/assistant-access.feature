@@ -7,9 +7,12 @@ Feature:
         When I go to "/es/admin/users"
         Then I see a text "data-assistant-toggle"
         Then I see a text "assistant-panel"
+        Then I see a text 'data-assistant-panel-new-conversation-after-minutes-value="30"'
+        Then I see a text "keyboard-shortcuts:assistant-new-conversation@window->assistant-panel#startNewConversation"
         When I go to "/es/assistant/panel"
         Then the response status should be 200
         Then I see a button with name "Enviar"
+        Then I see a text "Nueva conversación (Shift+A)"
 
     Scenario: An owner neither sees the button nor opens the panel
         Given account "Acme" with id "0190f3a4-1b2c-7d3e-8f40-00000000ac01" exists

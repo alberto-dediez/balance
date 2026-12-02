@@ -1,0 +1,20 @@
+{% extends '@shared/base.html.twig' %}
+
+{% set page_title = 'Documento modificado' | trans %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <div class="card">
+                <div class="card-body py-5">
+                    <h3 class="text-danger">{{ 'El documento ha sido modificado' | trans }}</h3>
+                    <p class="text-muted mt-3">
+                        {{ 'El documento ha cambiado desde que se creó la solicitud de firma, por lo que no se puede firmar. Póngase en contacto con quien le envió la solicitud.' | trans }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

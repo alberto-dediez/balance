@@ -225,3 +225,30 @@ Feature:
         Then I am redirected to "/es/login/2fa"
         When I submit the two factor code from the last email
         Then the response has no remember me cookie
+
+    Scenario: The second factor is blocked per user after too many attempts
+        Given user "user@dediez.software" with two factor method "Email" exists
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        Then I see a text "Te quedan 2 intentos"
+        When I submit a wrong two factor code
+        Then the response status should be 429

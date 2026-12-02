@@ -1,7 +1,7 @@
 <div class="assistant-panel__header" data-action="click->assistant-panel#restore">
     <twig:Icon name="solar:chat-round-dots-line-duotone" size="lg" class="text-primary flex-shrink-0" />
     <span class="assistant-panel__title">{{ view ? view.conversation.title : ('Asistente IA' | trans) }}</span>
-    <button type="button" class="assistant-panel__action" title="{{ 'Nueva conversación' | trans }}" aria-label="{{ 'Nueva conversación' | trans }}" data-bs-toggle="tooltip" data-action="assistant-panel#newConversation">
+    <button type="button" class="assistant-panel__action" title="{{ 'Nueva conversación' | trans }} (Shift+A)" aria-label="{{ 'Nueva conversación' | trans }}" data-bs-toggle="tooltip" data-action="assistant-panel#newConversation">
         <twig:Icon name="solar:pen-new-square-line-duotone" size="lg" />
     </button>
     <button type="button" class="assistant-panel__action" title="{{ 'Conversaciones' | trans }}" aria-label="{{ 'Conversaciones' | trans }}" data-bs-toggle="tooltip" data-action="assistant-panel#showConversations">

@@ -167,3 +167,12 @@ Feature:
         Then the response status should be 404
         When I go to "/es/notifications/99999999-9999-9999-9999-999999999999"
         Then the response status should be 404
+
+    Scenario: The list offers to go to the link of a notification, also when it is read
+        Given user "user1@dediez.software" with role "ROLE_USER" exists
+        Given notification with id "11111111-1111-1111-1111-111111111111" for user "user1@dediez.software" linking to "/es/notifications" exists
+        Given notification with id "22222222-2222-2222-2222-222222222222" for user "user1@dediez.software" exists
+        When I am logged as "user1@dediez.software"
+        When I go to "/es/notifications/11111111-1111-1111-1111-111111111111/read" with csrf token "mark_as_read"
+        When I go to "/es/notifications"
+        Then I see 1 links with title "Ir al enlace"

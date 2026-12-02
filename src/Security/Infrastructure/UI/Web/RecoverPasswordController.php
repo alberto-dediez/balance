@@ -16,11 +16,17 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Translation\TranslatableMessage;
 
 class RecoverPasswordController extends AbstractController
 {
+    public function __construct(
+        private RateLimiterFactory $passwordRecoveryIpLimiter,
+        private RateLimiterFactory $passwordRecoveryUsernameLimiter,
+    ) {}
+
     #[Route(path: '/recover-password', name: 'app_recover_password')]
     public function recoverToken(RecoverTokenService $recoverToken, Request $request): Response
     {
@@ -36,10 +42,19 @@ class RecoverPasswordController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $username = (string) $form->get('username')->getData();
+
+            $ipAccepted = $this->passwordRecoveryIpLimiter->create($request->getClientIp() ?? 'unknown')->consume(1)->isAccepted();
+            $usernameAccepted = $this->passwordRecoveryUsernameLimiter->create(mb_strtolower($username))->consume(1)->isAccepted();
+
+            if (!$ipAccepted || !$usernameAccepted) {
+                return $this->render('@security/password/thanks.html.twig');
+            }
+
             try {
                 $recoverToken(
                     new RecoverTokenRequest(
-                        username: $form->get('username')->getData(),
+                        username: $username,
                     ),
                 );
             } catch (\InvalidArgumentException) {

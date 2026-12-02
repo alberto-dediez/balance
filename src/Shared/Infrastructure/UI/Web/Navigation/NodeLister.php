@@ -291,7 +291,7 @@ class NodeLister
             new Node(
                 label: new TranslatableMessage('Firma de documentos'),
                 icon: 'solar:verified-check-line-duotone',
-                target: $this->router->generate('admin_signature_requests'),
+                target: $this->router->generate('admin_signature_envelopes'),
             ),
         ];
 
@@ -300,6 +300,12 @@ class NodeLister
                 label: new TranslatableMessage('Emails enviados'),
                 icon: 'solar:letter-opened-line-duotone',
                 target: $this->router->generate('admin_emails'),
+            );
+
+            $auditItems[] = new Node(
+                label: new TranslatableMessage('Copias de seguridad'),
+                icon: 'solar:database-line-duotone',
+                target: $this->router->generate('admin_system_backups'),
             );
         }
 

@@ -13,6 +13,7 @@ security:
 
         api_login:
             pattern: ^/api/login
+            stateless: true
             provider: app_user_provider
             user_checker: App\Security\Infrastructure\Symfony\Security\UserChecker
             json_login:
@@ -24,6 +25,7 @@ security:
 
         api:
             pattern:   ^/api
+            stateless: true
             provider: app_user_provider
             jwt: ~
 

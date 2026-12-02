@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Security\Domain\Model\SignatureEnvelope\EnvelopeSigner" table="signature_envelope_signers">
+        <unique-constraints>
+            <unique-constraint columns="envelope_id,position" name="uq_signature_envelope_signer_position"/>
+            <unique-constraint columns="token_hash" name="uq_signature_envelope_signer_token"/>
+            <unique-constraint columns="download_token_hash" name="uq_signature_envelope_signer_download"/>
+        </unique-constraints>
+
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO" />
+        </id>
+
+        <many-to-one field="envelope" target-entity="App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelope" inversed-by="signers">
+            <join-column name="envelope_id" referenced-column-name="id" nullable="false" on-delete="CASCADE"/>
+        </many-to-one>
+
+        <field name="position" type="integer" nullable="false"/>
+        <field name="status" type="string" length="10" enum-type="App\Security\Domain\Model\SignatureEnvelope\EnvelopeSignerStatus" nullable="false"/>
+        <field name="tokenHash" type="string" length="64" column="token_hash" nullable="true"/>
+
+        <embedded name="signer" class="App\Security\Domain\Model\SignatureRequest\Signer" use-column-prefix="true" column-prefix="signer_" />
+        <embedded name="otpChallenge" class="App\Security\Domain\Model\SignatureRequest\OtpChallenge" use-column-prefix="true" column-prefix="otp_" />
+
+        <field name="notifiedAt" type="datetime_immutable" column="notified_at" nullable="true"/>
+        <field name="viewedAt" type="datetime_immutable" column="viewed_at" nullable="true"/>
+        <field name="signedAt" type="datetime_immutable" column="signed_at" nullable="true"/>
+        <field name="signedIp" type="string" length="45" column="signed_ip" nullable="true"/>
+        <field name="signedUserAgent" type="string" length="512" column="signed_user_agent" nullable="true"/>
+        <field name="signedAcceptLanguage" type="string" length="255" column="signed_accept_language" nullable="true"/>
+        <field name="acceptanceTextSha256" type="string" length="64" column="acceptance_text_sha256" nullable="true"/>
+        <field name="seal" type="string" length="64" nullable="true"/>
+        <field name="timestampSha256" type="string" length="64" column="timestamp_sha256" nullable="true"/>
+        <field name="downloadTokenHash" type="string" length="64" column="download_token_hash" nullable="true"/>
+    </entity>
+
+</doctrine-mapping>

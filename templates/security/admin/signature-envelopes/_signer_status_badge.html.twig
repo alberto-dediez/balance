@@ -1,0 +1,10 @@
+{% set statusClasses = {
+    'Waiting': 'bg-secondary-subtle text-secondary',
+    'Pending': 'bg-warning-subtle text-warning',
+    'Viewed': 'bg-info-subtle text-info',
+    'Signed': 'bg-success-subtle text-success',
+} %}
+
+<span class="badge {{ statusClasses[status.value] }}">
+    {{ status.value | trans({}, 'envelopeSignerStatus') }}
+</span>

@@ -43,6 +43,10 @@
         <td>
             <twig:List:Action:View path="{{ path('notification_show', {'id': element.id}) }}" />
 
+            {% if element | notification_link %}
+                <twig:List:Action:Open path="{{ path('notification_open', {'id': element.id, '_token': csrf_token('mark_as_read')}) }}" />
+            {% endif %}
+
             <twig:List:Action:MarkAsRead path="{{ path('notification_mark_read', {'id': element.id}) }}"
                 class="{{ element.isRead ? 'd-none' : '' }}"
                 data-notification-mark-read

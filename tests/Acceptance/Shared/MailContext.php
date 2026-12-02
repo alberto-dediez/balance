@@ -55,4 +55,17 @@ final readonly class MailContext implements Context
         Assert::assertEquals($address, $lastMessage->getTo()[0]->getAddress());
         Assert::assertEquals($subject, $lastMessage->getSubject());
     }
+
+    #[Then(':count emails with subject :subject were sent to :address')]
+    public function emailsWithSubjectWereSentTo(int $count, string $subject, string $address): void
+    {
+        $sent = array_filter(
+            $this->getEmailListener()->getMessages(),
+            static fn(mixed $message): bool => $message instanceof Email
+                && $subject === $message->getSubject()
+                && $address === ($message->getTo()[0] ?? null)?->getAddress(),
+        );
+
+        Assert::assertCount($count, $sent);
+    }
 }
