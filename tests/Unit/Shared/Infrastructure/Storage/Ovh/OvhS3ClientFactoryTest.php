@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Infrastructure\Storage\Ovh;
 
 use App\Shared\Infrastructure\Storage\Ovh\OvhS3ClientFactory;
+use AsyncAws\Core\AbstractApi;
+use AsyncAws\S3\S3Client;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpClient\RetryableHttpClient;
 
 class OvhS3ClientFactoryTest extends TestCase
 {
@@ -53,5 +56,35 @@ class OvhS3ClientFactoryTest extends TestCase
             'access key' => ['http://s3.test', 'gra', '', 'secret'],
             'secret key' => ['http://s3.test', 'gra', 'access', ''],
         ];
+    }
+
+    /**
+     * @dataProvider invalidTimeouts
+     */
+    public function testInvalidTimeout(int $timeout): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('OVH_S3_TIMEOUT');
+
+        (new OvhS3ClientFactory('http://s3.test', 'gra', 'access', 'secret', null, $timeout))->create();
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function invalidTimeouts(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-1],
+        ];
+    }
+
+    public function testCreateWithoutHttpClient(): void
+    {
+        $client = (new OvhS3ClientFactory('http://s3.test', 'gra', 'access', 'secret', null, 300))->create();
+
+        $this->assertInstanceOf(S3Client::class, $client);
+        $this->assertInstanceOf(RetryableHttpClient::class, (new \ReflectionProperty(AbstractApi::class, 'httpClient'))->getValue($client));
     }
 }
