@@ -10,6 +10,7 @@ const CONVERSATION_KEY = 'assistant.conversation';
 const DRAFT_KEY = 'assistant.draft';
 const MINIMIZED_KEY = 'assistant.minimized';
 const WIDE_KEY = 'assistant.wide';
+const CLOSED_AT_KEY = 'assistant.closedAt';
 const MAX_FILES = 5;
 const RETRY_DELAY = 2000;
 const STALE = Symbol('stale');
@@ -25,6 +26,7 @@ export default class extends Controller {
         statusUrlTemplate: String,
         threadUrlTemplate: String,
         interval: { type: Number, default: 3000 },
+        newConversationAfterMinutes: { type: Number, default: 30 },
         error: String,
         maxBytes: { type: Number, default: 10485760 },
         imageMaxBytes: { type: Number, default: 5242880 },
@@ -148,10 +150,8 @@ export default class extends Controller {
     }
 
     close() {
-        this.element.hidden = true;
-        localStorage.removeItem(OPEN_KEY);
-        this.#setMinimized(false);
-        this.#stopPolling();
+        localStorage.setItem(CLOSED_AT_KEY, String(Date.now()));
+        this.#hide();
     }
 
     toggleMinimized(event) {
@@ -216,6 +216,20 @@ export default class extends Controller {
     newConversation() {
         localStorage.removeItem(CONVERSATION_KEY);
         this.#load(true);
+    }
+
+    async startNewConversation() {
+        localStorage.removeItem(CONVERSATION_KEY);
+        localStorage.removeItem(CLOSED_AT_KEY);
+
+        if (this.element.hidden) {
+            await this.#show(false, true);
+        } else {
+            this.#setMinimized(false);
+            await this.#load(true);
+        }
+
+        this.#focusInput();
     }
 
     async copy(event) {
@@ -570,6 +584,9 @@ export default class extends Controller {
 
         localStorage.setItem(CONVERSATION_KEY, data.conversationId);
         localStorage.removeItem(DRAFT_KEY);
+        if (!this.element.hidden) {
+            localStorage.removeItem(CLOSED_AT_KEY);
+        }
         this.files = new DataTransfer();
         await this.#load(true);
     }
@@ -613,11 +630,30 @@ export default class extends Controller {
         await this.#refreshThread();
     }
 
-    #show(minimized = false) {
+    #show(minimized = false, force = false) {
+        this.#startFreshIfClosedLongAgo();
         this.element.hidden = false;
         localStorage.setItem(OPEN_KEY, '1');
         this.#setMinimized(minimized);
-        this.#load();
+
+        return this.#load(force);
+    }
+
+    #startFreshIfClosedLongAgo() {
+        const closedAt = Number(localStorage.getItem(CLOSED_AT_KEY) ?? NaN);
+
+        localStorage.removeItem(CLOSED_AT_KEY);
+
+        if (Number.isFinite(closedAt) && Date.now() - closedAt > this.newConversationAfterMinutesValue * 60000) {
+            localStorage.removeItem(CONVERSATION_KEY);
+        }
+    }
+
+    #hide() {
+        this.element.hidden = true;
+        localStorage.removeItem(OPEN_KEY);
+        this.#setMinimized(false);
+        this.#stopPolling();
     }
 
     #setMinimized(minimized) {
@@ -730,7 +766,7 @@ export default class extends Controller {
 
             if (html === null) {
                 showToast(this.errorValue, 'danger');
-                this.close();
+                this.#hide();
 
                 return;
             }

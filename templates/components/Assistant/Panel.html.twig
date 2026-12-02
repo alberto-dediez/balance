@@ -7,6 +7,7 @@
            data-assistant-panel-status-url-template-value="{{ path('assistant_status', {conversationId: '__ID__'}) }}"
            data-assistant-panel-thread-url-template-value="{{ path('assistant_thread', {conversationId: '__ID__'}) }}"
            data-assistant-panel-interval-value="3000"
+           data-assistant-panel-new-conversation-after-minutes-value="30"
            data-assistant-panel-error-value="{{ 'No se ha podido contactar con el asistente' | trans }}"
            data-assistant-panel-max-bytes-value="{{ this.documentMaxBytes }}"
            data-assistant-panel-image-max-bytes-value="{{ this.imageMaxBytes }}"
@@ -18,6 +19,6 @@
            data-assistant-panel-empty-value="{{ 'El fichero {name} está vacío' | trans }}"
            data-assistant-panel-image-too-large-value="{{ 'La imagen {name} supera el tamaño máximo' | trans }}"
            data-assistant-panel-total-too-large-value="{{ 'Los ficheros adjuntos superan en conjunto el tamaño máximo de un mensaje' | trans }}"
-           data-action="keyboard-shortcuts:assistant-toggle@window->assistant-panel#toggle dragover->assistant-panel#dragover dragleave->assistant-panel#dragleave drop->assistant-panel#drop">
+           data-action="keyboard-shortcuts:assistant-toggle@window->assistant-panel#toggle keyboard-shortcuts:assistant-new-conversation@window->assistant-panel#startNewConversation dragover->assistant-panel#dragover dragleave->assistant-panel#dragleave drop->assistant-panel#drop">
     </aside>
 {% endif %}

@@ -3373,6 +3373,10 @@
         <source>Con error</source>
         <target>With errors</target>
       </trans-unit>
+      <trans-unit id="yXmSkJs" resname="Nueva conversación con el asistente">
+        <source>Nueva conversación con el asistente</source>
+        <target>New assistant conversation</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
