@@ -159,7 +159,7 @@ class NodeListerTest extends TestCase
         $superAdminNode = $this->findNodeByLabel($this->createSUT($superAdmin)->nodes(), 'Administración');
 
         $this->assertNotNull($superAdminNode);
-        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Registro'], $this->labels($superAdminNode->items[3]->items));
+        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Copias de seguridad', 'Registro'], $this->labels($superAdminNode->items[3]->items));
     }
 
     public function testAdminsSeeMastersGroupedByActivity(): void
@@ -473,7 +473,7 @@ class NodeListerTest extends TestCase
         $administration = $this->findNodeByLabel($this->createSUT($this->denyAll(), propertiesEnabled: false, humanResourcesEnabled: false)->nodesFor(UserMother::superAdminUser()), 'Administración');
 
         $this->assertInstanceOf(Node::class, $administration);
-        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Registro'], $this->labels($administration->items[3]->items));
+        $this->assertSame(['Firma de documentos', 'Emails enviados', 'Copias de seguridad', 'Registro'], $this->labels($administration->items[3]->items));
     }
 
     public function testNodesForAnOwnerReturnsTheOwnerMenu(): void

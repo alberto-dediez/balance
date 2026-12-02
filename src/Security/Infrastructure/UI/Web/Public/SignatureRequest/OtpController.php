@@ -19,6 +19,7 @@ class OtpController extends AbstractController
 {
     public function __construct(
         private RateLimiterFactory $signatureTokenLimiter,
+        private RateLimiterFactory $signatureOtpSignerLimiter,
     ) {}
 
     #[Route('/sign/{token}/otp', name: 'public_sign_otp', methods: ['GET'])]
@@ -60,6 +61,10 @@ class OtpController extends AbstractController
         $limiter = $this->signatureTokenLimiter->create($request->getClientIp() ?? 'unknown');
 
         if (!$limiter->consume(1)->isAccepted()) {
+            return new Response('Demasiados intentos. Por favor espere.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        if (!$this->signatureOtpSignerLimiter->create(hash('sha256', $token))->consume(1)->isAccepted()) {
             return new Response('Demasiados intentos. Por favor espere.', Response::HTTP_TOO_MANY_REQUESTS);
         }
 

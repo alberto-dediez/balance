@@ -24,14 +24,14 @@ class NavigationSearchProviderTest extends TestCase
 {
     public function testAnAdminFindsEveryEntryOfAGroupByItsName(): void
     {
-        $sut = $this->createSUT(Role::Admin, routes: ['admin_signature_requests' => '/es/admin/signature-requests']);
+        $sut = $this->createSUT(Role::Admin, routes: ['admin_signature_envelopes' => '/es/admin/signatures']);
 
         $results = $sut->search(new SearchTerm('Administración'), UserMother::adminUser(), 5);
 
         $this->assertSame(['Tipos de cambio', 'Cuentas', 'Empleados', 'Usuarios', 'Combustibles de instalaciones', 'Combustibles de vehículos', 'Gases refrigerantes', 'Comercializadoras eléctricas', 'Firma de documentos', 'Registro'], $this->titles($results));
         $this->assertSame(['Administración', 'Administración > Organización', 'Administración > Organización', 'Administración > Organización', 'Administración > Bioscore', 'Administración > Bioscore', 'Administración > Bioscore', 'Administración > Bioscore', 'Administración > Auditoría', 'Administración > Auditoría'], array_map(fn(SearchResult $result): ?string => $result->subtitle, $results));
         $this->assertSame(
-            ['/es/admin/exchange/rates', '/es/admin/accounts', '/es/admin/employees', '/es/admin/users', '/es/admin/bioscore/facility/fuels', '/es/admin/bioscore/transport/fuels', '/es/admin/bioscore/refrigerant/gases', '/es/admin/bioscore/electricity/marketers', '/es/admin/signature-requests', '/es/admin/events'],
+            ['/es/admin/exchange/rates', '/es/admin/accounts', '/es/admin/employees', '/es/admin/users', '/es/admin/bioscore/facility/fuels', '/es/admin/bioscore/transport/fuels', '/es/admin/bioscore/refrigerant/gases', '/es/admin/bioscore/electricity/marketers', '/es/admin/signatures', '/es/admin/events'],
             $this->urls($results),
         );
         $this->assertSame('solar:dollar-minimalistic-line-duotone', $results[0]->icon);

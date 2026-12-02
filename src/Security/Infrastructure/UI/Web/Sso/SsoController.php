@@ -15,10 +15,16 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class SsoController extends AbstractController
 {
+    /** @var list<Locale> */
+    private readonly array $allowedLocales;
+
     public function __construct(
         private readonly SsoProviderRegistry $providers,
         private readonly string $defaultLocale,
-    ) {}
+        string $localeList,
+    ) {
+        $this->allowedLocales = Locale::listFrom($localeList);
+    }
 
     #[Route(path: '/login/sso/{provider}', name: 'app_login_sso', requirements: ['provider' => '[a-z]+'], methods: ['GET'])]
     public function start(Request $request, string $provider): Response
@@ -48,6 +54,6 @@ final class SsoController extends AbstractController
     {
         $locale = Locale::tryFrom((string) $request->query->get('locale'));
 
-        return $locale instanceof Locale ? $locale->value : $this->defaultLocale;
+        return $locale instanceof Locale && in_array($locale, $this->allowedLocales, true) ? $locale->value : $this->defaultLocale;
     }
 }

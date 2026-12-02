@@ -38,8 +38,9 @@ Feature:
         Then I see a text "Enlace público"
 
     Scenario: A regular user also decides the visibility of a file
-        Given user "user1@dediez.software" with role "ROLE_USER" exists
-        Given media "logo.png" with id "1111" exists
+        Given account "Minotour" with id "4444" exists
+        Given user "user1@dediez.software" with role "ROLE_USER" of account "4444" exists
+        Given media "logo.png" with id "1111" of account "4444" uploaded by "user1@dediez.software" exists
         When I am logged as "user1@dediez.software"
         When I go to "/es/library/media/edit/1111"
         Then the response status should be 200
@@ -58,9 +59,32 @@ Feature:
         Then the file "logo.png" has the visibility "System"
 
     Scenario: A regular user cannot share a file with the other accounts
-        Given user "user1@dediez.software" with role "ROLE_USER" exists
-        Given media "logo.png" with id "1111" exists
+        Given account "Minotour" with id "4444" exists
+        Given user "user1@dediez.software" with role "ROLE_USER" of account "4444" exists
+        Given media "logo.png" with id "1111" of account "4444" uploaded by "user1@dediez.software" exists
         When I am logged as "user1@dediez.software"
         When I go to "/es/library/media/edit/1111"
         Then the response status should be 200
         Then I do not see a text "Compartir en la biblioteca"
+
+    Scenario: A user cannot open the edit form of a file of another account
+        Given account "Minotour" with id "1111" exists
+        Given account "Bioscore" with id "2222" exists
+        Given user "owner@dediez.software" with role "ROLE_OWNER" of account "2222" exists
+        Given media "logo.png" with id "3333" of account "1111" exists
+        When I am logged as "owner@dediez.software"
+        When I go to "/es/library/media/edit/3333"
+        Then the response status should be 403
+
+    Scenario: A user cannot open the edit form of a file uploaded by someone else
+        Given account "Minotour" with id "1111" exists
+        Given user "uploader@dediez.software" with role "ROLE_USER" of account "1111" exists
+        Given user "user1@dediez.software" with role "ROLE_USER" of account "1111" exists
+        Given media "logo.png" with id "3333" of account "1111" uploaded by "uploader@dediez.software" exists
+        When I am logged as "user1@dediez.software"
+        When I go to "/es/library/media/edit/3333"
+        Then the response status should be 403
+        When I am logged as "uploader@dediez.software"
+        When I go to "/es/library/media/edit/3333"
+        Then the response status should be 200
+        Then I see a form

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureRequest\SendOtp;
 
+use App\Security\Application\Signature\OtpChannelResolver;
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpRequest;
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpService;
+use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
 use App\Security\Domain\Model\SignatureRequest\SignatureOtpRequested;
+use App\Security\Domain\Model\SignatureRequest\SignatureProof;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestMother;
@@ -35,7 +38,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $response = $sut(new SendOtpRequest(
             tokenPlainValue: $token->plainValue(),
@@ -54,7 +57,7 @@ class SendOtpServiceTest extends TestCase
         $this->assertNotNull($updated?->otpChallenge());
     }
 
-    public function testReturnsAlreadyVerifiedWhenOtpIsVerified(): void
+    public function testAVerifiedCodeDoesNotVerifyANewSession(): void
     {
         $repository = SignatureRequestRepositoryMother::inMemory();
         $signatureRequest = SignatureRequestMother::registeredSignatureRequest();
@@ -64,11 +67,40 @@ class SendOtpServiceTest extends TestCase
         $signatureRequest->sendOtp($challenge);
         $signatureRequest->verifyOtp($challenge->plainCode(), self::APP_SECRET);
         $repository->add($signatureRequest);
+        $verifiedCodeHash = $signatureRequest->otpChallenge()?->codeHash();
 
         DomainEventPublisher::instance()->reset();
         $this->spy = new SpyDomainEventSubscriber();
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+
+        $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
+
+        $this->assertFalse($response->alreadyVerified);
+        $this->assertInstanceOf(SignatureOtpRequested::class, $this->spy->lastEvent());
+        $this->assertNotSame($verifiedCodeHash, $signatureRequest->otpChallenge()?->codeHash());
+        $this->assertFalse($signatureRequest->isOtpVerified());
+    }
+
+    public function testReturnsAlreadyVerifiedWhenTheRequestIsSigned(): void
+    {
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::registeredSignatureRequest();
+        $token = $signatureRequest->token();
+
+        $challenge = OtpChallenge::generate(self::APP_SECRET);
+        $signatureRequest->sendOtp($challenge);
+        $signatureRequest->verifyOtp($challenge->plainCode(), self::APP_SECRET);
+        $signatureRequest->sign(
+            SignatureProof::create(new \DateTimeImmutable(), 'hash', 'signed-hash', 'driver', 'payload'),
+            new DocumentReference(sha256: 'signed-hash', size: 1, filename: 'signed.pdf', path: '/tmp/signed.pdf'),
+        );
+        $repository->add($signatureRequest);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
@@ -91,7 +123,7 @@ class SendOtpServiceTest extends TestCase
         DomainEventPublisher::instance()->reset();
         $this->spy = new SpyDomainEventSubscriber();
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertNull($this->spy->lastEvent(), 'No debería generarse un nuevo OTP si ya existe uno válido');
@@ -110,7 +142,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertStringStartsWith('a', $response->maskedDestination);
@@ -123,7 +155,7 @@ class SendOtpServiceTest extends TestCase
         $this->expectException(SignatureTokenInvalidException::class);
 
         $repository = SignatureRequestRepositoryMother::inMemory();
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $sut(new SendOtpRequest(tokenPlainValue: 'nonexistent-token'));
     }
@@ -138,7 +170,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
     }
 
@@ -152,7 +184,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
     }
 
@@ -163,7 +195,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertTrue($signatureRequest->id()->equals($response->signatureRequestId));

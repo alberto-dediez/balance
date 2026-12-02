@@ -1,0 +1,57 @@
+{% extends '@shared/layout/register.html.twig' %}
+
+{% set page_title = ('Solicitudes de firma' | trans)
+    ~ ' > '
+    ~ ('Registrar' | trans) %}
+
+{% block top_actions %}
+    <twig:TopAction:Return path="{{ path('admin_signature_envelopes') }}" />
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form) }}
+        <twig:Card>
+            {{ form_row(form.documentToSignFile) }}
+            {{ form_row(form.otpRequired) }}
+        </twig:Card>
+
+        <div data-controller="form-collection"
+            data-form-collection-index-value="{{ form.signers | length > 0 ? max(form.signers | keys) + 1 : 0 }}"
+            data-form-collection-min-value="1"
+            data-form-collection-max-value="{{ maxSigners }}"
+        >
+            <twig:Card title="{{ 'Firmantes' | trans }}" icon="solar:users-group-rounded-line-duotone">
+                <twig:block name="actions">
+                    <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        data-action="form-collection#add"
+                        data-form-collection-target="addButton"
+                    >
+                        <twig:Icon name="solar:add-circle-line-duotone" size="lg" class="me-2" />
+                        {{ 'Añadir firmante' | trans }}
+                    </button>
+                </twig:block>
+
+                <p class="text-muted">{{ 'Firmarán en este orden: cada firmante recibe el enlace cuando ha firmado el anterior.' | trans }}</p>
+
+                {{ form_errors(form.signers) }}
+
+                <div data-form-collection-target="list">
+                    {% for signer in form.signers %}
+                        {% include '@security/admin/signature-envelopes/_signer_row.html.twig' with {'signer': signer, 'position': loop.index} only %}
+                    {% endfor %}
+                </div>
+
+                <template data-form-collection-target="prototype">
+                    {% include '@security/admin/signature-envelopes/_signer_row.html.twig' with {'signer': form.signers.vars.prototype, 'position': ''} only %}
+                </template>
+            </twig:Card>
+        </div>
+
+        {% do form.signers.setRendered %}
+
+        <twig:ActionBar>
+            <twig:ActionBar:Button type="primary" :button="form.register" />
+        </twig:ActionBar>
+    {{ form_end(form) }}
+{% endblock %}

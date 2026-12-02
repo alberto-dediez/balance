@@ -6,6 +6,8 @@ namespace App\Tests\Acceptance\Security;
 
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsRequest;
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsService;
+use App\Security\Application\User\ChangePassword\ChangePasswordRequest;
+use App\Security\Application\User\ChangePassword\ChangePasswordService;
 use App\Security\Domain\Model\Account\AccountFeature;
 use App\Security\Domain\Model\Account\AccountFeatures;
 use App\Security\Domain\Model\Account\AccountId;
@@ -26,9 +28,13 @@ use App\Security\Domain\Model\EmailLog\EmailLogRepository;
 use App\Security\Domain\Model\EmailLog\EmailLogStatus;
 use App\Security\Domain\Model\RecordedEvent\RecordedEventFilter;
 use App\Security\Domain\Model\RecordedEvent\RecordedEventRepository;
+use App\Security\Domain\Model\SignatureEnvelope\EnvelopeFileStorage;
+use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelope;
+use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepository;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
+use App\Security\Domain\Model\SignatureRequest\SignatureFileStorage;
 use App\Security\Domain\Model\SignatureRequest\SignatureProof;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequest;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestId;
@@ -47,6 +53,7 @@ use App\Security\Infrastructure\Sso\SsoProviderRegistry;
 use App\Security\Infrastructure\Symfony\Event\UserLogged;
 use App\Security\Infrastructure\Symfony\Security\TwoFactor\InMemoryTotpAuthenticator;
 use App\Security\Infrastructure\Symfony\Security\TwoFactor\InMemoryTwoFactorPolicy;
+use App\Security\Infrastructure\Timestamp\InMemoryTimestampAuthority;
 use App\Shared\Domain\Model\Locale\Locale;
 use App\Shared\Infrastructure\Symfony\Event\EmailListener;
 use App\Tests\Acceptance\Shared\AcceptanceClient;
@@ -54,6 +61,7 @@ use App\Tests\Unit\Security\Domain\Model\Account\AccountMother;
 use App\Tests\Unit\Security\Domain\Model\ApiToken\ApiTokenMother;
 use App\Tests\Unit\Security\Domain\Model\EmailLog\EmailLogMother;
 use App\Tests\Unit\Security\Domain\Model\RecordedEvent\RecordedEventMother;
+use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use Behat\Behat\Context\Context;
@@ -69,6 +77,7 @@ use function PHPUnit\Framework\assertNotEmpty;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
@@ -119,6 +128,11 @@ final class SecurityContext implements Context
     private function getSignatureRequestRepository(): SignatureRequestRepository
     {
         return $this->client->getContainer()->get(SignatureRequestRepository::class);
+    }
+
+    private function getSignatureEnvelopeRepository(): SignatureEnvelopeRepository
+    {
+        return $this->client->getContainer()->get(SignatureEnvelopeRepository::class);
     }
 
     private function getRecordedEventRepository(): RecordedEventRepository
@@ -282,6 +296,19 @@ final class SecurityContext implements Context
     public function iSignInWithRememberingMe(string $username, string $password): void
     {
         $this->iSignInWith($username, $password, true);
+    }
+
+    #[Given('the password of :username is changed to :password')]
+    public function thePasswordOfIsChangedTo(string $username, string $password): void
+    {
+        $user = $this->getUserRepository()->findByUsername($username);
+
+        Assert::assertNotNull($user);
+
+        $this->client->getContainer()->get(ChangePasswordService::class)(
+            new ChangePasswordRequest(userId: $user->id(), password: $password),
+            $user,
+        );
     }
 
     #[When('my session expires')]
@@ -835,6 +862,45 @@ final class SecurityContext implements Context
         $this->setOtpVerifiedInSession($plainValue);
     }
 
+    #[Given('signature request :id is signed')]
+    public function signatureRequestIsSigned(string $id): void
+    {
+        $signatureRequest = $this->getSignatureRequestRepository()->find(new SignatureRequestId($id));
+
+        Assert::assertNotNull($signatureRequest);
+
+        $path = $this->client->getContainer()->get(SignatureFileStorage::class)->getSignedDocumentPath($signatureRequest->id());
+        file_put_contents($path, '%PDF-1.4 signed content');
+
+        $sha256 = (string) hash_file('sha256', $path);
+
+        $signatureRequest->sign(
+            SignatureProof::create(
+                signedAt: new \DateTimeImmutable(),
+                documentHashAtSigning: hash('sha256', 'test-content'),
+                signedDocumentSha256: $sha256,
+                driver: 'hmac',
+                proofPayload: 'test-proof',
+            ),
+            new DocumentReference(sha256: $sha256, size: (int) filesize($path), filename: 'signed.pdf', path: $path),
+        );
+
+        $this->getSignatureRequestRepository()->add($signatureRequest);
+    }
+
+    #[Then('the signed document of signature request :id is unchanged')]
+    public function theSignedDocumentOfSignatureRequestIsUnchanged(string $id): void
+    {
+        $signatureRequest = $this->getSignatureRequestRepository()->find(new SignatureRequestId($id));
+
+        Assert::assertNotNull($signatureRequest);
+
+        $documentSigned = $signatureRequest->documentSigned();
+
+        Assert::assertNotNull($documentSigned);
+        Assert::assertSame($documentSigned->sha256(), hash_file('sha256', (string) $documentSigned->path()));
+    }
+
     #[Given('signed signature request with id :id and account :accountId exists')]
     public function signedSignatureRequestWithIdAndAccountExists(string $id, string $accountId): void
     {
@@ -899,6 +965,149 @@ final class SecurityContext implements Context
         $this->getSignatureRequestRepository()->add($signatureRequest);
     }
 
+    #[Given('signature envelope with id :id and account :accountId and :count signers and token :plainValue exists')]
+    public function signatureEnvelopeWithTokenExists(string $id, string $accountId, int $count, string $plainValue): void
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, $count, $plainValue);
+
+        $this->verifyCurrentSignerOtp($envelope, $plainValue);
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    #[Given('signature envelope with id :id and account :accountId and token :plainValue and a pending code exists')]
+    public function signatureEnvelopeWithPendingCodeExists(string $id, string $accountId, string $plainValue): void
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, 1, $plainValue);
+
+        $challenge = OtpChallenge::generate($this->signatureAppSecret());
+        $this->lastOtpCode = $challenge->plainCode();
+        $envelope->sendOtp(Token::hashFor($plainValue, $this->signatureAppSecret()), $challenge, NotificationChannel::Email, SignatureEnvelopeMother::context());
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    #[Given('signature envelope with id :id and account :accountId and token :plainValue and a pending code by WhatsApp exists')]
+    public function signatureEnvelopeWithPendingWhatsappCodeExists(string $id, string $accountId, string $plainValue): void
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, 1, $plainValue, NotificationChannel::Whatsapp);
+
+        $challenge = OtpChallenge::generate($this->signatureAppSecret());
+        $this->lastOtpCode = $challenge->plainCode();
+        $envelope->sendOtp(Token::hashFor($plainValue, $this->signatureAppSecret()), $challenge, NotificationChannel::Whatsapp, SignatureEnvelopeMother::context());
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    #[Given('signature envelope with id :id and account :accountId where the first of :count signers has signed and the second has token :plainValue exists')]
+    public function signatureEnvelopeWithFirstSignedExists(string $id, string $accountId, int $count, string $plainValue): void
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, $count, null);
+
+        SignatureEnvelopeMother::signCurrent($envelope, $this->signatureAppSecret(), $plainValue);
+
+        $this->verifyCurrentSignerOtp($envelope, $plainValue);
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    #[Given('the document of signature envelope :id has been modified')]
+    public function theDocumentOfSignatureEnvelopeHasBeenModified(string $id): void
+    {
+        file_put_contents(sys_get_temp_dir() . '/signature-envelope-' . $id . '.pdf', '%PDF-1.4 tampered ' . $id);
+    }
+
+    #[Given('completed signature envelope with id :id and account :accountId exists')]
+    public function completedSignatureEnvelopeExists(string $id, string $accountId): void
+    {
+        $this->getSignatureEnvelopeRepository()->add($this->completeSignatureEnvelope($id, $accountId, []));
+    }
+
+    #[Given('completed signature envelope with id :id and account :accountId and download token :plainValue exists')]
+    public function completedSignatureEnvelopeWithDownloadTokenExists(string $id, string $accountId, string $plainValue): void
+    {
+        $this->getSignatureEnvelopeRepository()->add($this->completeSignatureEnvelope($id, $accountId, [1 => $plainValue]));
+    }
+
+    #[Given('completed signature envelope with id :id and account :accountId and download token :plainValue and signature timestamps exists')]
+    public function completedSignatureEnvelopeWithSignatureTimestampsExists(string $id, string $accountId, string $plainValue): void
+    {
+        $envelope = $this->completeSignatureEnvelope($id, $accountId, [1 => $plainValue]);
+        $timestampAuthority = $this->client->getContainer()->get(InMemoryTimestampAuthority::class);
+        $fileStorage = $this->client->getContainer()->get(EnvelopeFileStorage::class);
+
+        Assert::assertInstanceOf(InMemoryTimestampAuthority::class, $timestampAuthority);
+        Assert::assertInstanceOf(EnvelopeFileStorage::class, $fileStorage);
+
+        foreach ($envelope->signers() as $signer) {
+            $response = $timestampAuthority->stamp($envelope->timestampImprintFor($signer));
+            $fileStorage->write($fileStorage->signatureTimestampPath($envelope->id(), $signer->position()), $response);
+            $envelope->recordTimestamp($signer->position(), hash('sha256', $response));
+        }
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    #[Given('cancelled signature envelope with id :id and account :accountId exists')]
+    public function cancelledSignatureEnvelopeExists(string $id, string $accountId): void
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, 2, null);
+        $envelope->cancel(UserId::generate());
+
+        $this->getSignatureEnvelopeRepository()->add($envelope);
+    }
+
+    private function registerSignatureEnvelope(string $id, string $accountId, int $count, ?string $plainValue, ?NotificationChannel $channel = null): SignatureEnvelope
+    {
+        $path = sys_get_temp_dir() . '/signature-envelope-' . $id . '.pdf';
+        file_put_contents($path, '%PDF-1.4 signature envelope ' . $id);
+
+        return SignatureEnvelopeMother::from(
+            id: $id,
+            accountId: $accountId,
+            signers: $count,
+            tokenPlainValue: $plainValue,
+            appSecret: $this->signatureAppSecret(),
+            documentToSign: DocumentReference::fromPath($path),
+            channel: $channel,
+        );
+    }
+
+    /** @param array<int, string> $downloadTokens */
+    private function completeSignatureEnvelope(string $id, string $accountId, array $downloadTokens): SignatureEnvelope
+    {
+        $envelope = $this->registerSignatureEnvelope($id, $accountId, 2, null);
+
+        SignatureEnvelopeMother::signAll($envelope, $this->signatureAppSecret());
+
+        $auditTrailPath = sys_get_temp_dir() . '/signature-envelope-' . $id . '-audit-trail.pdf';
+        file_put_contents($auditTrailPath, '%PDF-1.4 audit trail ' . $id);
+
+        SignatureEnvelopeMother::complete($envelope, $this->signatureAppSecret(), $downloadTokens, DocumentReference::fromPath($auditTrailPath));
+
+        return $envelope;
+    }
+
+    private function verifyCurrentSignerOtp(SignatureEnvelope $envelope, string $plainValue): void
+    {
+        $appSecret = $this->signatureAppSecret();
+        $tokenHash = Token::hashFor($plainValue, $appSecret);
+        $challenge = OtpChallenge::generate($appSecret);
+
+        $envelope->sendOtp($tokenHash, $challenge, NotificationChannel::Email, SignatureEnvelopeMother::context());
+        $envelope->verifyOtp($tokenHash, $challenge->plainCode(), $appSecret, SignatureEnvelopeMother::context());
+
+        $this->client->setSessionValue('signing_otp_verified_' . hash('sha256', $plainValue), true);
+    }
+
+    private function signatureAppSecret(): string
+    {
+        /** @var string $appSecret */
+        $appSecret = $this->client->getContainer()->getParameter('app.signature_hmac_secret');
+
+        return $appSecret;
+    }
+
     #[When('I submit the OTP from the last SMS to :path')]
     public function iSubmitTheOtpFromTheLastSmsTo(string $path): void
     {
@@ -907,6 +1116,50 @@ final class SecurityContext implements Context
         $form = $this->client->getCrawler()->filter('form')->first()->form();
         $form['otp_code'] = $this->lastOtpCode;
         $this->client->submit($form);
+    }
+
+    #[When('I submit the signature request form with the file :fileName and the signers :signers')]
+    public function iSubmitTheSignatureRequestFormWithTheFileAndTheSigners(string $fileName, string $signers): void
+    {
+        $this->submitSignatureRequestForm($fileName, $signers);
+    }
+
+    #[When('I submit the signature request form without file and the signers :signers')]
+    public function iSubmitTheSignatureRequestFormWithoutFileAndTheSigners(string $signers): void
+    {
+        $this->submitSignatureRequestForm(null, $signers);
+    }
+
+    private function submitSignatureRequestForm(?string $fileName, string $signers): void
+    {
+        $form = $this->client->getCrawler()->selectButton('Registrar')->form();
+        $formName = $form->getFormNode()->getAttribute('name');
+        $values = $form->getPhpValues();
+
+        Assert::assertIsArray($values[$formName]);
+        Assert::assertIsArray($values[$formName]['signers']);
+
+        $template = $values[$formName]['signers'][0];
+
+        Assert::assertIsArray($template);
+
+        $values[$formName]['signers'] = [];
+
+        foreach (explode('|', $signers) as $signer) {
+            [$index, $name, $email] = explode(':', $signer);
+
+            $values[$formName]['signers'][(int) $index] = array_merge($template, ['name' => $name, 'email' => $email]);
+        }
+
+        $files = [];
+
+        if (null !== $fileName) {
+            $path = sprintf('%s/%s', sys_get_temp_dir(), uniqid('behat-signature-', true));
+            file_put_contents($path, 'pdf' === pathinfo($fileName, PATHINFO_EXTENSION) ? "%PDF-1.4\n%behat\n" : sprintf('contents of %s', $fileName));
+            $files = [$formName => ['documentToSignFile' => new UploadedFile($path, $fileName, null, null, true)]];
+        }
+
+        $this->client->requestWithFiles($form->getMethod(), $form->getUri(), $values, $files);
     }
 
     #[When('I submit a wrong OTP to :path')]
@@ -1122,6 +1375,8 @@ final class SecurityContext implements Context
         $signatureRequest->sendOtp($challenge);
         $signatureRequest->verifyOtp($challenge->plainCode(), $appSecret);
         $this->getSignatureRequestRepository()->add($signatureRequest);
+
+        $this->client->setSessionValue('signature_otp_verified_' . hash('sha256', $plainToken), true);
     }
 
     #[Given('Bioscore rejects all SSO tokens')]

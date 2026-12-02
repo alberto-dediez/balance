@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureRequest\VerifyOtp;
 
+use App\Security\Application\Signature\OtpChannelResolver;
 use App\Security\Application\SignatureRequest\VerifyOtp\VerifyOtpRequest;
+use App\Security\Application\SignatureRequest\VerifyOtp\VerifyOtpResponse;
 use App\Security\Application\SignatureRequest\VerifyOtp\VerifyOtpService;
+use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
 use App\Security\Domain\Model\SignatureRequest\SignatureOtpVerified;
+use App\Security\Domain\Model\SignatureRequest\SignatureRequestId;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestMother;
@@ -37,7 +41,7 @@ class VerifyOtpServiceTest extends TestCase
         $signatureRequest->sendOtp($challenge);
         $repository->add($signatureRequest);
 
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $response = $sut(new VerifyOtpRequest(
             tokenPlainValue: $token->plainValue(),
@@ -73,7 +77,7 @@ class VerifyOtpServiceTest extends TestCase
         $signatureRequest->sendOtp($challenge);
         $repository->add($signatureRequest);
 
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $wrongCode = '111111' === $challenge->plainCode() ? '222222' : '111111';
         $response = $sut(new VerifyOtpRequest(
@@ -99,7 +103,7 @@ class VerifyOtpServiceTest extends TestCase
         $signatureRequest->sendOtp($challenge);
         $repository->add($signatureRequest);
 
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $wrongCode = '111111' === $challenge->plainCode() ? '222222' : '111111';
 
         $sut(new VerifyOtpRequest(tokenPlainValue: $token->plainValue(), otpCode: $wrongCode));
@@ -116,7 +120,7 @@ class VerifyOtpServiceTest extends TestCase
         $this->expectException(SignatureTokenInvalidException::class);
 
         $repository = SignatureRequestRepositoryMother::inMemory();
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
 
         $sut(new VerifyOtpRequest(tokenPlainValue: 'nonexistent-token', otpCode: '123456'));
     }
@@ -131,7 +135,7 @@ class VerifyOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $sut(new VerifyOtpRequest(tokenPlainValue: $token->plainValue(), otpCode: '123456'));
     }
 
@@ -148,11 +152,55 @@ class VerifyOtpServiceTest extends TestCase
         $signatureRequest->sendOtp($challenge);
         $repository->add($signatureRequest);
 
-        $sut = new VerifyOtpService(repository: $repository, appSecret: self::APP_SECRET);
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
         $wrongCode = '111111' === $challenge->plainCode() ? '222222' : '111111';
         $response = $sut(new VerifyOtpRequest(tokenPlainValue: $token->plainValue(), otpCode: $wrongCode));
 
         $this->assertNotEmpty($response->maskedDestination);
         $this->assertStringContainsString('@example.com', $response->maskedDestination);
+    }
+
+    public function testRespondsWithTheSmsChannelUsedToSendTheCode(): void
+    {
+        $response = $this->verifyWrongCodeOfASignerWithPhone(new OtpChannelResolver(smsEnabled: true));
+
+        $this->assertSame(NotificationChannel::Sms, $response->notificationChannel);
+        $this->assertSame('*********789', $response->maskedDestination);
+    }
+
+    public function testRespondsWithTheWhatsappChannelUsedToSendTheCode(): void
+    {
+        $response = $this->verifyWrongCodeOfASignerWithPhone(new OtpChannelResolver(whatsappEnabled: true));
+
+        $this->assertSame(NotificationChannel::Whatsapp, $response->notificationChannel);
+        $this->assertSame('*********789', $response->maskedDestination);
+    }
+
+    public function testRespondsWithTheEmailChannelWhenNoPhoneChannelIsEnabled(): void
+    {
+        $response = $this->verifyWrongCodeOfASignerWithPhone(new OtpChannelResolver());
+
+        $this->assertSame(NotificationChannel::Email, $response->notificationChannel);
+        $this->assertSame('s*****@example.com', $response->maskedDestination);
+    }
+
+    private function verifyWrongCodeOfASignerWithPhone(OtpChannelResolver $channelResolver): VerifyOtpResponse
+    {
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::from(
+            id: (string) SignatureRequestId::generate(),
+            signerEmail: 'signer@example.com',
+            signerPhone: '+34123456789',
+        );
+        $token = $signatureRequest->token();
+
+        $challenge = OtpChallenge::generate(self::APP_SECRET);
+        $signatureRequest->sendOtp($challenge);
+        $repository->add($signatureRequest);
+
+        $sut = new VerifyOtpService(repository: $repository, channelResolver: $channelResolver, appSecret: self::APP_SECRET);
+        $wrongCode = '111111' === $challenge->plainCode() ? '222222' : '111111';
+
+        return $sut(new VerifyOtpRequest(tokenPlainValue: $token->plainValue(), otpCode: $wrongCode));
     }
 }

@@ -54,3 +54,14 @@ Feature:
         When I resend the OTP to "/es/sign/otp-test-token-fff/otp"
         Then the response status should be 200
         Then I see a text "Verificar"
+
+    Scenario: An OTP code verified in another session does not give access to the signing page
+        Given account "MyCompany" with id "mycompany" exists
+        Given signature request with id "otp-888" and account "mycompany" and token "otp-test-token-hhh" and SMS channel exists
+        When I go to "/es/sign/otp-test-token-hhh/otp"
+        When I submit the OTP from the last SMS to "/es/sign/otp-test-token-hhh/otp"
+        Then I am redirected to "/es/sign/otp-test-token-hhh"
+        When my session expires
+        When I go to "/es/sign/otp-test-token-hhh"
+        Then the response status should be 302
+        Then I am redirected to "/es/sign/otp-test-token-hhh/otp"

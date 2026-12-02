@@ -7,10 +7,14 @@ namespace App\Security\Infrastructure\UI\Web;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Application\User\ChangePassword\ChangePasswordRequest;
 use App\Security\Application\User\ChangePassword\ChangePasswordService;
+use App\Security\Domain\Model\User\User;
+use App\Security\Domain\Model\User\UserRepository;
 use App\Security\Infrastructure\Symfony\Form\ChangePasswordType;
 use App\Security\Infrastructure\Symfony\Security\LoggedUser;
 use App\Security\Infrastructure\Symfony\Security\SecurityUser;
+use App\Security\Infrastructure\Symfony\Security\TwoFactor\TwoFactorVerifiedBadge;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +31,8 @@ class ChangePasswordController extends AbstractController
         LoggedUser $loggedUser,
         ChangePasswordService $changePassword,
         UserPasswordHasherInterface $passwordHasher,
+        Security $security,
+        UserRepository $userRepository,
         Request $request,
     ): Response {
         $user = $loggedUser();
@@ -54,6 +60,12 @@ class ChangePasswordController extends AbstractController
                     userId: $user->id(),
                     password: $form->get('password')->getData(),
                 ), $user);
+
+                $reloadedUser = $userRepository->find($user->id());
+
+                if ($reloadedUser instanceof User && !$loggedUser->isImpersonated()) {
+                    $security->login(new SecurityUser($reloadedUser), 'form_login', 'main', [new TwoFactorVerifiedBadge()]);
+                }
 
                 $this->addFlash('success', new TranslatableMessage('La contraseña se ha actualizado correctamente'));
             } catch (UnauthorizedActionException $e) {

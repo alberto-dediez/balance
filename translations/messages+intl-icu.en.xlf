@@ -13825,6 +13825,54 @@
         <source>Versión de bases aceptada</source>
         <target>Accepted terms version</target>
       </trans-unit>
+      <trans-unit id="IG9tou." resname="Se ha cancelado la solicitud de firma {id}">
+        <source>Se ha cancelado la solicitud de firma {id}</source>
+        <target>Signature request {id} has been cancelled</target>
+      </trans-unit>
+      <trans-unit id="_RAMA4d" resname="Documento firmado por todas las partes. Descárgalo aquí: {url}">
+        <source>Documento firmado por todas las partes. Descárgalo aquí: {url}</source>
+        <target>Document signed by all parties. Download it here: {url}</target>
+      </trans-unit>
+      <trans-unit id="XP8Su4." resname="Documento firmado por todas las partes">
+        <source>Documento firmado por todas las partes</source>
+        <target>Document signed by all parties</target>
+      </trans-unit>
+      <trans-unit id="QZHNUa2" resname="Documento de evidencias de firma electronica">
+        <source>Documento de evidencias de firma electronica</source>
+        <target>Electronic signature audit trail</target>
+      </trans-unit>
+      <trans-unit id="_QeRC4g" resname="Fecha de registro (UTC)">
+        <source>Fecha de registro (UTC)</source>
+        <target>Registration date (UTC)</target>
+      </trans-unit>
+      <trans-unit id="W_hTzEx" resname="Verificacion por codigo">
+        <source>Verificacion por codigo</source>
+        <target>Code verification</target>
+      </trans-unit>
+      <trans-unit id="zhm9zEU" resname="Si">
+        <source>Si</source>
+        <target>Yes</target>
+      </trans-unit>
+      <trans-unit id="JLgYv5y" resname="Tamano (bytes)">
+        <source>Tamano (bytes)</source>
+        <target>Size (bytes)</target>
+      </trans-unit>
+      <trans-unit id="WcJVHQD" resname="Hash SHA-256">
+        <source>Hash SHA-256</source>
+        <target>SHA-256 hash</target>
+      </trans-unit>
+      <trans-unit id="ftmdXad" resname="Firmantes">
+        <source>Firmantes</source>
+        <target>Signers</target>
+      </trans-unit>
+      <trans-unit id="HJUzc88" resname="Orden">
+        <source>Orden</source>
+        <target>Order</target>
+      </trans-unit>
+      <trans-unit id="WRvjJhb" resname="Fecha de firma (UTC)">
+        <source>Fecha de firma (UTC)</source>
+        <target>Signing date (UTC)</target>
+      </trans-unit>
       <trans-unit id="3Qn9i_." resname="IP">
         <source>IP</source>
         <target>IP</target>
@@ -13920,6 +13968,318 @@
       <trans-unit id="TDs.thX" resname="Inscripciones recibidas">
         <source>Inscripciones recibidas</source>
         <target>Entries received</target>
+      </trans-unit>
+      <trans-unit id="CQDKLa0" resname="Sello">
+        <source>Sello</source>
+        <target>Seal</target>
+      </trans-unit>
+      <trans-unit id="YN40xN4" resname="Sello de tiempo">
+        <source>Sello de tiempo</source>
+        <target>Timestamp</target>
+      </trans-unit>
+      <trans-unit id="zrdZxZE" resname="no disponible">
+        <source>no disponible</source>
+        <target>not available</target>
+      </trans-unit>
+      <trans-unit id="t6amvY0" resname="Cronologia">
+        <source>Cronologia</source>
+        <target>Timeline</target>
+      </trans-unit>
+      <trans-unit id="vkN.9Ci" resname="Navegador">
+        <source>Navegador</source>
+        <target>Browser</target>
+      </trans-unit>
+      <trans-unit id="RycKVjB" resname="Verificacion">
+        <source>Verificacion</source>
+        <target>Verification</target>
+      </trans-unit>
+      <trans-unit id="Qu7G9cG" resname="Los sellos de tiempo se guardan como ficheros .tsr (RFC 3161) y se pueden validar con: openssl ts -verify -digest &lt;huella&gt; -in &lt;fichero.tsr&gt; -CAfile &lt;certificado de la autoridad&gt;">
+        <source>Los sellos de tiempo se guardan como ficheros .tsr (RFC 3161) y se pueden validar con: openssl ts -verify -digest &lt;huella&gt; -in &lt;fichero.tsr&gt; -CAfile &lt;certificado de la autoridad&gt;</source>
+        <target><![CDATA[Timestamps are stored as .tsr files (RFC 3161) and can be validated with: openssl ts -verify -digest <imprint> -in <file.tsr> -CAfile <authority certificate>]]></target>
+      </trans-unit>
+      <trans-unit id="a7WXYJV" resname="Este documento recoge las evidencias electronicas del proceso de firma. El documento firmado se identifica por su hash SHA-256.">
+        <source>Este documento recoge las evidencias electronicas del proceso de firma. El documento firmado se identifica por su hash SHA-256.</source>
+        <target>This document records the electronic evidence of the signing process. The signed document is identified by its SHA-256 hash.</target>
+      </trans-unit>
+      <trans-unit id="BiZPTY7" resname="¿Seguro que quieres cancelar esta solicitud de firma? Los enlaces dejarán de funcionar">
+        <source>¿Seguro que quieres cancelar esta solicitud de firma? Los enlaces dejarán de funcionar</source>
+        <target>Are you sure you want to cancel this signature request? The links will stop working</target>
+      </trans-unit>
+      <trans-unit id="1I.BWDT" resname="Indica al menos un firmante.">
+        <source>Indica al menos un firmante.</source>
+        <target>Add at least one signer.</target>
+      </trans-unit>
+      <trans-unit id="LVxiCrv" resname="No se admiten más de {max} firmantes.">
+        <source>No se admiten más de {max} firmantes.</source>
+        <target>No more than {max} signers are allowed.</target>
+      </trans-unit>
+      <trans-unit id="1YsSddd" resname="El firmante {contact} está repetido.">
+        <source>El firmante {contact} está repetido.</source>
+        <target>The signer {contact} is duplicated.</target>
+      </trans-unit>
+      <trans-unit id="4D7bjF9" resname="Ya has firmado este documento">
+        <source>Ya has firmado este documento</source>
+        <target>You have already signed this document</target>
+      </trans-unit>
+      <trans-unit id="L7JxGM5" resname="Firmante {n} de {total}">
+        <source>Firmante {n} de {total}</source>
+        <target>Signer {n} of {total}</target>
+      </trans-unit>
+      <trans-unit id="hKyIRFt" resname="El documento se ha enviado al siguiente firmante.">
+        <source>El documento se ha enviado al siguiente firmante.</source>
+        <target>The document has been sent to the next signer.</target>
+      </trans-unit>
+      <trans-unit id="cMkauqx" resname="Hola {name}, todos los firmantes han firmado el documento {document}.">
+        <source>Hola {name}, todos los firmantes han firmado el documento {document}.</source>
+        <target>Hello {name}, all signers have signed the document {document}.</target>
+      </trans-unit>
+      <trans-unit id="RiV_sQe" resname="Desde el siguiente enlace puedes descargar el documento firmado y su documento de evidencias:">
+        <source>Desde el siguiente enlace puedes descargar el documento firmado y su documento de evidencias:</source>
+        <target>From the following link you can download the signed document and its audit trail:</target>
+      </trans-unit>
+      <trans-unit id="z7lseN1" resname="Descargar documentos">
+        <source>Descargar documentos</source>
+        <target>Download documents</target>
+      </trans-unit>
+      <trans-unit id="cKpGfBp" resname="No válido">
+        <source>No válido</source>
+        <target>Not valid</target>
+      </trans-unit>
+      <trans-unit id="jiEDMEc" resname="El documento de evidencias no tiene sello de tiempo de un tercero.">
+        <source>El documento de evidencias no tiene sello de tiempo de un tercero.</source>
+        <target>The audit trail has no third-party timestamp.</target>
+      </trans-unit>
+      <trans-unit id="Tk9w_.r" resname="El documento de evidencias tiene sello de tiempo de un tercero.">
+        <source>El documento de evidencias tiene sello de tiempo de un tercero.</source>
+        <target>The audit trail has a third-party timestamp.</target>
+      </trans-unit>
+      <trans-unit id="MXBUa5i" resname="El sello de tiempo del documento de evidencias no es válido.">
+        <source>El sello de tiempo del documento de evidencias no es válido.</source>
+        <target>The timestamp of the audit trail is not valid.</target>
+      </trans-unit>
+      <trans-unit id="VtPvDiz" resname="Este documento aún no ha sido firmado por todas las partes.">
+        <source>Este documento aún no ha sido firmado por todas las partes.</source>
+        <target>This document has not been signed by all parties yet.</target>
+      </trans-unit>
+      <trans-unit id="jhmuwt4" resname="El documento ha sido modificado desde que se registró la solicitud de firma.">
+        <source>El documento ha sido modificado desde que se registró la solicitud de firma.</source>
+        <target>The document has been modified since the signature request was registered.</target>
+      </trans-unit>
+      <trans-unit id="p2H7Tyc" resname="El documento de evidencias ha sido modificado.">
+        <source>El documento de evidencias ha sido modificado.</source>
+        <target>The audit trail has been modified.</target>
+      </trans-unit>
+      <trans-unit id="xYS2ZxS" resname="Descargar documento">
+        <source>Descargar documento</source>
+        <target>Download document</target>
+      </trans-unit>
+      <trans-unit id="O8KfXDf" resname="Descargar documento de evidencias">
+        <source>Descargar documento de evidencias</source>
+        <target>Download audit trail</target>
+      </trans-unit>
+      <trans-unit id="S0k3C0B" resname="Descargar sello de tiempo">
+        <source>Descargar sello de tiempo</source>
+        <target>Download timestamp</target>
+      </trans-unit>
+      <trans-unit id="GsnUrUD" resname="{signed}/{total} firmas">
+        <source>{signed}/{total} firmas</source>
+        <target>{signed}/{total} signatures</target>
+      </trans-unit>
+      <trans-unit id="bS3HGzn" resname="Solicitudes anteriores">
+        <source>Solicitudes anteriores</source>
+        <target>Previous requests</target>
+      </trans-unit>
+      <trans-unit id="TPrHiWE" resname="Añadir firmante">
+        <source>Añadir firmante</source>
+        <target>Add signer</target>
+      </trans-unit>
+      <trans-unit id="iRJrRfA" resname="Firmarán en este orden: cada firmante recibe el enlace cuando ha firmado el anterior.">
+        <source>Firmarán en este orden: cada firmante recibe el enlace cuando ha firmado el anterior.</source>
+        <target>They will sign in this order: each signer receives the link once the previous one has signed.</target>
+      </trans-unit>
+      <trans-unit id="GOe.2UD" resname="Cancelada el">
+        <source>Cancelada el</source>
+        <target>Cancelled on</target>
+      </trans-unit>
+      <trans-unit id="vWVzzZG" resname="Verificación por código">
+        <source>Verificación por código</source>
+        <target>Code verification</target>
+      </trans-unit>
+      <trans-unit id="1C0QXLS" resname="Firmas">
+        <source>Firmas</source>
+        <target>Signatures</target>
+      </trans-unit>
+      <trans-unit id="RzcpKBy" resname="El sello de la firma del firmante {position} no es válido.">
+        <source>El sello de la firma del firmante {position} no es válido.</source>
+        <target>The seal of signer {position} is not valid.</target>
+      </trans-unit>
+      <trans-unit id="6Hfrxth" resname="Algún sello de tiempo no es válido.">
+        <source>Algún sello de tiempo no es válido.</source>
+        <target>Some timestamp is not valid.</target>
+      </trans-unit>
+      <trans-unit id="4XR1G9W" resname="Falta el sello de tiempo de un tercero en alguna firma.">
+        <source>Falta el sello de tiempo de un tercero en alguna firma.</source>
+        <target>A third-party timestamp is missing on some signature.</target>
+      </trans-unit>
+      <trans-unit id="ziM2XLd" resname="Enlace enviado">
+        <source>Enlace enviado</source>
+        <target>Link sent</target>
+      </trans-unit>
+      <trans-unit id="LxSEB17" resname="Evidencias">
+        <source>Evidencias</source>
+        <target>Evidence</target>
+      </trans-unit>
+      <trans-unit id="IMe51n5" resname="Volver a solicitudes de firma">
+        <source>Volver a solicitudes de firma</source>
+        <target>Back to signature requests</target>
+      </trans-unit>
+      <trans-unit id="0UElzBJ" resname="Anteriores">
+        <source>Anteriores</source>
+        <target>Previous</target>
+      </trans-unit>
+      <trans-unit id="mNHQzsE" resname="Código de verificación enviado al firmante {position} ({signer}) de la solicitud {id} a {destination}">
+        <source>Código de verificación enviado al firmante {position} ({signer}) de la solicitud {id} a {destination}</source>
+        <target>Verification code sent to signer {position} ({signer}) of request {id} at {destination}</target>
+      </trans-unit>
+      <trans-unit id="4qBNwsc" resname="Enlace de firma enviado al firmante {position} ({signer}) de la solicitud {id}">
+        <source>Enlace de firma enviado al firmante {position} ({signer}) de la solicitud {id}</source>
+        <target>Signing link sent to signer {position} ({signer}) of request {id}</target>
+      </trans-unit>
+      <trans-unit id="QHBdk4s" resname="Solicitud de firma {id} completada: todos los firmantes han firmado">
+        <source>Solicitud de firma {id} completada: todos los firmantes han firmado</source>
+        <target>Signature request {id} completed: all signers have signed</target>
+      </trans-unit>
+      <trans-unit id="gU3SvM4" resname="Sello de tiempo no disponible para el documento de evidencias de la solicitud {id}">
+        <source>Sello de tiempo no disponible para el documento de evidencias de la solicitud {id}</source>
+        <target>Timestamp not available for the audit trail of request {id}</target>
+      </trans-unit>
+      <trans-unit id="4otkeN6" resname="Sello de tiempo no disponible para la firma {position} de la solicitud {id}">
+        <source>Sello de tiempo no disponible para la firma {position} de la solicitud {id}</source>
+        <target>Timestamp not available for signature {position} of request {id}</target>
+      </trans-unit>
+      <trans-unit id="TRTE5Ww" resname="Solicitud de firma {id} cancelada con {signed} firmas">
+        <source>Solicitud de firma {id} cancelada con {signed} firmas</source>
+        <target>Signature request {id} cancelled with {signed} signatures</target>
+      </trans-unit>
+      <trans-unit id="LGtGMee" resname="El firmante {position} ({signer}) ha firmado la solicitud {id} desde {ip}">
+        <source>El firmante {position} ({signer}) ha firmado la solicitud {id} desde {ip}</source>
+        <target>Signer {position} ({signer}) signed request {id} from {ip}</target>
+      </trans-unit>
+      <trans-unit id="OEKddxg" resname="Solicitud de firma {id} expirada con {signed} firmas">
+        <source>Solicitud de firma {id} expirada con {signed} firmas</source>
+        <target>Signature request {id} expired with {signed} signatures</target>
+      </trans-unit>
+      <trans-unit id="EPXIduO" resname="Código verificado por el firmante {position} ({signer}) de la solicitud {id}">
+        <source>Código verificado por el firmante {position} ({signer}) de la solicitud {id}</source>
+        <target>Code verified by signer {position} ({signer}) of request {id}</target>
+      </trans-unit>
+      <trans-unit id="Ie3rqye" resname="Código incorrecto del firmante {position} ({signer}) de la solicitud {id}; quedan {attempts} intentos">
+        <source>Código incorrecto del firmante {position} ({signer}) de la solicitud {id}; quedan {attempts} intentos</source>
+        <target>Wrong code from signer {position} ({signer}) of request {id}; {attempts} attempts left</target>
+      </trans-unit>
+      <trans-unit id="xhGd4x1" resname="El firmante {position} ({signer}) ha abierto el documento de la solicitud {id} desde {ip}">
+        <source>El firmante {position} ({signer}) ha abierto el documento de la solicitud {id} desde {ip}</source>
+        <target>Signer {position} ({signer}) opened the document of request {id} from {ip}</target>
+      </trans-unit>
+      <trans-unit id="tvVY3_x" resname="Sello de tiempo obtenido para el documento de evidencias de la solicitud {id}">
+        <source>Sello de tiempo obtenido para el documento de evidencias de la solicitud {id}</source>
+        <target>Timestamp obtained for the audit trail of request {id}</target>
+      </trans-unit>
+      <trans-unit id="4_PPfXX" resname="Sello de tiempo obtenido para la firma {position} de la solicitud {id}">
+        <source>Sello de tiempo obtenido para la firma {position} de la solicitud {id}</source>
+        <target>Timestamp obtained for signature {position} of request {id}</target>
+      </trans-unit>
+      <trans-unit id="PoJLlII" resname="Solicitud de firma {id} registrada para el documento {document} con {count} firmantes">
+        <source>Solicitud de firma {id} registrada para el documento {document} con {count} firmantes</source>
+        <target>Signature request {id} registered for document {document} with {count} signers</target>
+      </trans-unit>
+      <trans-unit id="Al9kru7" resname="Documento modificado">
+        <source>Documento modificado</source>
+        <target>Document modified</target>
+      </trans-unit>
+      <trans-unit id="E91HIB6" resname="El documento ha sido modificado">
+        <source>El documento ha sido modificado</source>
+        <target>The document has been modified</target>
+      </trans-unit>
+      <trans-unit id="Vy.put2" resname="El documento ha cambiado desde que se creó la solicitud de firma, por lo que no se puede firmar. Póngase en contacto con quien le envió la solicitud.">
+        <source>El documento ha cambiado desde que se creó la solicitud de firma, por lo que no se puede firmar. Póngase en contacto con quien le envió la solicitud.</source>
+        <target>The document has changed since the signature request was created, so it cannot be signed. Please contact the person who sent you the request.</target>
+      </trans-unit>
+      <trans-unit id="PGnHHeZ" resname="Idioma del navegador">
+        <source>Idioma del navegador</source>
+        <target>Browser language</target>
+      </trans-unit>
+      <trans-unit id="N57S6EN" resname="Hash SHA-256 del texto aceptado">
+        <source>Hash SHA-256 del texto aceptado</source>
+        <target>SHA-256 hash of the accepted text</target>
+      </trans-unit>
+      <trans-unit id="lJ10cSb" resname="Huella sellada">
+        <source>Huella sellada</source>
+        <target>Stamped imprint</target>
+      </trans-unit>
+      <trans-unit id="PIN1_dx" resname="La huella sellada de cada firma es el SHA-256 del texto: identificador|orden|hash SHA-256 del documento|nombre|email|telefono|fecha de firma en UTC (AAAA-MM-DDTHH:MM:SS+00:00)|IP|navegador|idioma del navegador|hash SHA-256 del texto aceptado|sello de la firma anterior (vacio en la primera). Los campos que no constan se dejan vacios.">
+        <source>La huella sellada de cada firma es el SHA-256 del texto: identificador|orden|hash SHA-256 del documento|nombre|email|telefono|fecha de firma en UTC (AAAA-MM-DDTHH:MM:SS+00:00)|IP|navegador|idioma del navegador|hash SHA-256 del texto aceptado|sello de la firma anterior (vacio en la primera). Los campos que no constan se dejan vacios.</source>
+        <target>The stamped imprint of each signature is the SHA-256 of the text: identifier|order|SHA-256 hash of the document|name|email|phone|signing date in UTC (YYYY-MM-DDTHH:MM:SS+00:00)|IP|browser|browser language|SHA-256 hash of the accepted text|seal of the previous signature (empty for the first one). Fields that are not recorded are left empty.</target>
+      </trans-unit>
+      <trans-unit id="A_4zNtM" resname="El sello de tiempo de cada firma se valida con: openssl ts -verify -digest &lt;huella sellada&gt; -in signature-&lt;orden&gt;.tsr -CAfile &lt;certificado de la autoridad&gt;">
+        <source>El sello de tiempo de cada firma se valida con: openssl ts -verify -digest &lt;huella sellada&gt; -in signature-&lt;orden&gt;.tsr -CAfile &lt;certificado de la autoridad&gt;</source>
+        <target><![CDATA[The timestamp of each signature can be validated with: openssl ts -verify -digest <stamped imprint> -in signature-<order>.tsr -CAfile <authority certificate>]]></target>
+      </trans-unit>
+      <trans-unit id="7G4eAif" resname="Descargar sello de tiempo de la firma {n}">
+        <source>Descargar sello de tiempo de la firma {n}</source>
+        <target>Download timestamp of signature {n}</target>
+      </trans-unit>
+      <trans-unit id="BMEmWfz" resname="Ir al enlace">
+        <source>Ir al enlace</source>
+        <target>Go to link</target>
+      </trans-unit>
+      <trans-unit id="VYnojD5" resname="Copias de seguridad">
+        <source>Copias de seguridad</source>
+        <target>Backups</target>
+      </trans-unit>
+      <trans-unit id="mBRy5eI" resname="La copia de seguridad del sistema ha fallado">
+        <source>La copia de seguridad del sistema ha fallado</source>
+        <target>The system backup has failed</target>
+      </trans-unit>
+      <trans-unit id="kyXUxB0" resname="La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.">
+        <source>La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.</source>
+        <target>The last system backup ended with status “{status}” and {failed} files not copied.</target>
+      </trans-unit>
+      <trans-unit id="nCYi7j3" resname="Ver las copias de seguridad">
+        <source>Ver las copias de seguridad</source>
+        <target>View the backups</target>
+      </trans-unit>
+      <trans-unit id="WDZCXbk" resname="La copia de seguridad del sistema está desactivada">
+        <source>La copia de seguridad del sistema está desactivada</source>
+        <target>The system backup is disabled</target>
+      </trans-unit>
+      <trans-unit id="5EcKLJT" resname="Purgada">
+        <source>Purgada</source>
+        <target>Purged</target>
+      </trans-unit>
+      <trans-unit id="mCrvUNW" resname="Duración">
+        <source>Duración</source>
+        <target>Duration</target>
+      </trans-unit>
+      <trans-unit id="EiirT5M" resname="Base de datos">
+        <source>Base de datos</source>
+        <target>Database</target>
+      </trans-unit>
+      <trans-unit id="iSMKW_b" resname="Ficheros copiados">
+        <source>Ficheros copiados</source>
+        <target>Files copied</target>
+      </trans-unit>
+      <trans-unit id="SHgknqx" resname="Sin cambios">
+        <source>Sin cambios</source>
+        <target>Unchanged</target>
+      </trans-unit>
+      <trans-unit id="agJebJW" resname="Con error">
+        <source>Con error</source>
+        <target>With errors</target>
+      </trans-unit>
+      <trans-unit id="yXmSkJs" resname="Nueva conversación con el asistente">
+        <source>Nueva conversación con el asistente</source>
+        <target>New assistant conversation</target>
       </trans-unit>
     </body>
   </file>

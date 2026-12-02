@@ -9,12 +9,14 @@ use Behat\Behat\Context\Context;
 use Behat\Behat\Hook\Scope\AfterScenarioScope;
 use Behat\Gherkin\Node\TableNode;
 use Behat\Hook\AfterScenario;
+use Behat\Hook\BeforeScenario;
 use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
 use PHPUnit\Framework\Assert;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 class SystemContext implements Context
@@ -30,6 +32,12 @@ class SystemContext implements Context
     public function __construct(private readonly KernelInterface $kernel)
     {
         $this->application = new Application($kernel);
+    }
+
+    #[BeforeScenario]
+    public function resetRateLimiters(): void
+    {
+        (new Filesystem())->remove(sprintf('%s/rate_limiter%s', $this->kernel->getCacheDir(), (string) getenv('TEST_TOKEN')));
     }
 
     #[AfterScenario]

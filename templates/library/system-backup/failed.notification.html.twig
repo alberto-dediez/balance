@@ -1,0 +1,9 @@
+<p>{% trans with {'{status}': status | trans({}, 'systemBackupStatus'), '{failed}': filesFailed} -%}La última copia de seguridad del sistema terminó con el estado «{status}» y {failed} ficheros sin copiar.{%- endtrans %}</p>
+{% if error %}
+    <p><small>{{ error }}</small></p>
+{% endif %}
+<p>
+    <a href="{{ path('admin_system_backups') }}">
+        {% trans -%}Ver las copias de seguridad{%- endtrans -%}
+    </a>
+</p>

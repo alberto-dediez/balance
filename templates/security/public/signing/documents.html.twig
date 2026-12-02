@@ -1,0 +1,51 @@
+{% extends '@shared/base.html.twig' %}
+
+{% set page_title = 'Documento firmado por todas las partes' | trans %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <div class="card">
+                <div class="card-body py-5">
+                    <h3 class="text-success">{{ 'Documento firmado por todas las partes' | trans }}</h3>
+                    <p class="text-muted mt-3">
+                        <strong>{{ envelope.documentToSign.filename }}</strong>
+                        <br>
+                        {{ 'Completada el' | trans }}: {{ envelope.completedAt | date('d/m/Y H:i') }}
+                    </p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 my-4">
+                        <a href="{{ path('public_signing_documents_download', {'token': token, 'file': 'document'}) }}" class="btn btn-primary">
+                            <twig:Icon name="solar:download-square-line-duotone" size="lg" class="me-2" />
+                            {{ 'Descargar documento' | trans }}
+                        </a>
+                        <a href="{{ path('public_signing_documents_download', {'token': token, 'file': 'evidence'}) }}" class="btn btn-outline-primary">
+                            <twig:Icon name="solar:document-text-line-duotone" size="lg" class="me-2" />
+                            {{ 'Descargar documento de evidencias' | trans }}
+                        </a>
+                        {% if envelope.auditTrailTimestampSha256 %}
+                            <a href="{{ path('public_signing_documents_download', {'token': token, 'file': 'timestamp'}) }}" class="btn btn-outline-primary">
+                                <twig:Icon name="solar:clock-circle-line-duotone" size="lg" class="me-2" />
+                                {{ 'Descargar sello de tiempo' | trans }}
+                            </a>
+                        {% endif %}
+                        {% for envelopeSigner in envelope.signers %}
+                            {% if envelopeSigner.timestampSha256 %}
+                                <a href="{{ path('public_signing_documents_download', {'token': token, 'file': 'timestamp-' ~ envelopeSigner.position}) }}" class="btn btn-outline-primary">
+                                    <twig:Icon name="solar:clock-circle-line-duotone" size="lg" class="me-2" />
+                                    {{ 'Descargar sello de tiempo de la firma {n}' | trans({'{n}': envelopeSigner.position}) }}
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <p>
+                        <a href="{{ path('public_signing_verify', {'signatureEnvelopeId': envelope.id}) }}">
+                            {{ 'Verificar la firma' | trans }}
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

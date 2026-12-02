@@ -1,0 +1,16 @@
+{% extends '@shared/layout/email.html.twig' %}
+
+{% block content %}
+    <h3>{% trans -%}Documento firmado por todas las partes{%- endtrans %}</h3>
+    <p>
+        {% trans with {'{name}': signerName, '{document}': documentFilename} -%}
+            Hola {name}, todos los firmantes han firmado el documento {document}.
+        {%- endtrans %}
+    </p>
+    <p>{% trans -%}Desde el siguiente enlace puedes descargar el documento firmado y su documento de evidencias:{%- endtrans %}</p>
+    <p>
+        <a href="{{ documentsUrl }}" class="btn btn-primary">
+            {% trans -%}Descargar documentos{%- endtrans %}
+        </a>
+    </p>
+{% endblock %}

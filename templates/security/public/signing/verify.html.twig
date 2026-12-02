@@ -1,0 +1,102 @@
+{% extends '@shared/base.html.twig' %}
+
+{% set page_title = 'Verificación de firma' | trans %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ 'Verificación de firma' | trans }}</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">{{ 'ID de solicitud' | trans }}</dt>
+                        <dd class="col-sm-8"><code>{{ envelope.id }}</code></dd>
+                        <dt class="col-sm-4">{{ 'Documento' | trans }}</dt>
+                        <dd class="col-sm-8">{{ envelope.documentToSign.filename }}</dd>
+                        <dt class="col-sm-4">{{ 'Hash SHA-256' | trans }}</dt>
+                        <dd class="col-sm-8"><small><code>{{ envelope.documentToSign.sha256 }}</code></small></dd>
+                        <dt class="col-sm-4">{{ 'Estado' | trans }}</dt>
+                        <dd class="col-sm-8">{{ envelope.status.value | trans({}, 'signatureEnvelopeStatus') }}</dd>
+                    </dl>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'Orden' | trans }}</th>
+                                    <th>{{ 'Nombre' | trans }}</th>
+                                    <th>{{ 'Estado' | trans }}</th>
+                                    <th>{{ 'Fecha de firma' | trans }}</th>
+                                    <th>{{ 'Sello' | trans }}</th>
+                                    <th>{{ 'Sello de tiempo' | trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for envelopeSigner in envelope.signers %}
+                                    {% set position = envelopeSigner.position %}
+                                    <tr>
+                                        <td>{{ position }}</td>
+                                        <td>{{ envelopeSigner.signer.name }}</td>
+                                        <td>{{ envelopeSigner.status.value | trans({}, 'envelopeSignerStatus') }}</td>
+                                        <td>{{ envelopeSigner.signedAt ? envelopeSigner.signedAt | date('d/m/Y H:i:s') ~ ' UTC' : '---' }}</td>
+                                        <td>
+                                            {% if verification.signatureResults[position] is defined %}
+                                                {{ verification.signatureResults[position] ? '✓' : '✗' }}
+                                            {% else %}
+                                                ---
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if verification.signatureTimestamps[position] is not defined %}
+                                                ---
+                                            {% elseif verification.signatureTimestamps[position] is null %}
+                                                {{ 'No' | trans }}
+                                            {% elseif verification.signatureTimestamps[position] %}
+                                                {{ 'Sí' | trans }}
+                                            {% else %}
+                                                {{ 'No válido' | trans }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if envelope.isSigned %}
+                        <p class="text-muted">
+                            {% if verification.auditTrailTimestamp is null %}
+                                {{ 'El documento de evidencias no tiene sello de tiempo de un tercero.' | trans }}
+                            {% elseif verification.auditTrailTimestamp %}
+                                {{ 'El documento de evidencias tiene sello de tiempo de un tercero.' | trans }}
+                            {% else %}
+                                {{ 'El sello de tiempo del documento de evidencias no es válido.' | trans }}
+                            {% endif %}
+                        </p>
+                    {% endif %}
+
+                    <div class="alert alert-{{ verification.valid ? 'success' : 'danger' }} mt-3">
+                        {% if verification.valid %}
+                            <strong>✓ {{ 'Firma válida' | trans }}</strong>
+                            {% if not envelope.isSigned %}
+                                <br>{{ 'Este documento aún no ha sido firmado por todas las partes.' | trans }}
+                            {% endif %}
+                        {% else %}
+                            <strong>✗ {{ 'Firma NO válida' | trans }}</strong>
+                            {% if not verification.documentValid %}
+                                <br>{{ 'El documento ha sido modificado desde que se registró la solicitud de firma.' | trans }}
+                            {% endif %}
+                            {% if verification.auditTrailValid is same as(false) %}
+                                <br>{{ 'El documento de evidencias ha sido modificado.' | trans }}
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

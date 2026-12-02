@@ -12,7 +12,12 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 class FakeExportationType implements ExportationType
 {
-    /** @param array<int, array<string, scalar|null>> $rows */
+    private ?object $receivedFilter = null;
+
+    /**
+     * @param array<int, array<string, scalar|null>> $rows
+     * @param (\Closure(User, ?object): bool)|null   $authorization
+     */
     public function __construct(
         private readonly bool $authorized = true,
         private readonly array $rows = [
@@ -20,6 +25,7 @@ class FakeExportationType implements ExportationType
             ['username' => 'bob', 'roles' => 'User'],
         ],
         private readonly string $code = 'users',
+        private readonly ?\Closure $authorization = null,
     ) {}
 
     public function code(): string
@@ -72,6 +78,17 @@ class FakeExportationType implements ExportationType
 
     public function isAuthorized(User $user, ?object $filter = null): bool
     {
+        $this->receivedFilter = $filter;
+
+        if ($this->authorization instanceof \Closure) {
+            return ($this->authorization)($user, $filter);
+        }
+
         return $this->authorized;
+    }
+
+    public function receivedFilter(): ?object
+    {
+        return $this->receivedFilter;
     }
 }

@@ -24,7 +24,7 @@
                     {% endif %}
 
                     <p class="text-muted">
-                        {% if notificationChannel == 'Sms' %}
+                        {% if notificationChannel in ['Sms', 'Whatsapp'] %}
                             {{ 'Hemos enviado un código de 6 dígitos al número' | trans }} <strong>{{ maskedDestination }}</strong>.
                         {% else %}
                             {{ 'Hemos enviado un código de 6 dígitos al email' | trans }} <strong>{{ maskedDestination }}</strong>.

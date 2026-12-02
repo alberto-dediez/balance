@@ -70,7 +70,7 @@ Para probar una plataforma sin las demás: `make sf c="integration:inject <fiche
 - Retención: la policy `integration-inbox-retention` (`^integration\..+\.inbox$`) limita cada cola de entrada a 14 días por mensaje (`message-ttl`) y a 512 MB (`max-length-bytes`, `overflow: drop-head`). Una cola sin consumidor (una plataforma aún no activada o un consumidor parado) no crece sin fin ni llega a la alarma de disco del broker, que bloquearía a todos los publicadores; a cambio, los mensajes de una plataforma que no consume durante más de 14 días, o los más antiguos cuando la cola supera 512 MB, se pierden. Como los eventos con `aggregateId` llevan el estado completo, el siguiente evento de cada aggregate lo recupera. En producción la policy se importa con el resto de `definitions.json` (`import_definitions` es aditivo) y se comprueba con `rabbitmqctl list_policies -p bioscore`.
 - Las aplicaciones no declaran nada (`auto_setup: false`): la topología solo se define en `definitions.json`.
 
-Plataformas: `biohydra` (solo pruebas), `data-platform` (Bioscore), `balance`, `waste`, `dont-waste-food`, `reporting`, `compliance` y `bioscore-erp` (Bioscore ERP).
+Plataformas: `biohydra` (solo pruebas), `data-platform` (Bioscore), `balance`, `waste`, `dont-waste-food`, `reporting`, `compliance`, `bioscore-erp` (Bioscore ERP) y `certification`.
 
 ### Usuarios y permisos
 

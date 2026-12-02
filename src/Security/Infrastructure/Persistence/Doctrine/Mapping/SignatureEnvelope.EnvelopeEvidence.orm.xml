@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Security\Domain\Model\SignatureEnvelope\EnvelopeEvidence" table="signature_envelope_evidences">
+        <indexes>
+            <index name="idx_signature_envelope_evidence_envelope" columns="envelope_id,occurred_at"/>
+        </indexes>
+
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO" />
+        </id>
+
+        <many-to-one field="envelope" target-entity="App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelope" inversed-by="evidences">
+            <join-column name="envelope_id" referenced-column-name="id" nullable="false" on-delete="CASCADE"/>
+        </many-to-one>
+
+        <field name="signerPosition" type="integer" column="signer_position" nullable="true"/>
+        <field name="type" type="string" length="20" enum-type="App\Security\Domain\Model\SignatureEnvelope\EnvelopeEvidenceType" nullable="false"/>
+        <field name="occurredAt" type="datetime_immutable" column="occurred_at" nullable="false"/>
+        <field name="ip" type="string" length="45" nullable="true"/>
+        <field name="userAgent" type="string" length="512" column="user_agent" nullable="true"/>
+        <field name="detail" type="string" length="255" nullable="true"/>
+    </entity>
+
+</doctrine-mapping>

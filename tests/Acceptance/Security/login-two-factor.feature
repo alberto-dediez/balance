@@ -118,19 +118,25 @@ Feature:
         When I go to "/login/sso/google/callback"
         Then I am redirected to "/es/"
 
-    Scenario: SSO does not ask for the second factor with the email method
+    Scenario: SSO asks for the email code with the email method
         Given two factor authentication for SSO is enabled
         And user "user@dediez.software" with two factor method "Email" exists
         And the SSO provider "google" identifies the user as "user@dediez.software"
         When I go to "/login/sso/google/callback"
+        Then I am redirected to "/es/login/2fa"
+        Then I received an email with subject "Código de acceso" to "user@dediez.software"
+        When I submit the two factor code from the last email
         Then I am redirected to "/es/"
 
-    Scenario: SSO does not ask for the second factor to a user without method in required mode
+    Scenario: SSO asks for the email code to a user without method in required mode
         Given two factor authentication for SSO is enabled
         And two factor authentication is required
         And user "user@dediez.software" with role "ROLE_USER" exists
         And the SSO provider "google" identifies the user as "user@dediez.software"
         When I go to "/login/sso/google/callback"
+        Then I am redirected to "/es/login/2fa"
+        Then I received an email with subject "Código de acceso" to "user@dediez.software"
+        When I submit the two factor code from the last email
         Then I am redirected to "/es/"
 
     Scenario: SSO asks for the authenticator code when the SSO flag is enabled
@@ -144,9 +150,53 @@ Feature:
         Then the response has a remember me cookie
         Then I am redirected to "/es/"
 
-    Scenario: SSO does not ask for the second factor with an unreadable authenticator secret
+    Scenario: SSO with an unreadable authenticator secret falls back to email
         Given two factor authentication for SSO is enabled
         And user "user@dediez.software" with an unreadable authenticator secret exists
+        And the SSO provider "google" identifies the user as "user@dediez.software"
+        When I go to "/login/sso/google/callback"
+        Then I am redirected to "/es/login/2fa"
+        Then I see a text "no está disponible"
+        Then I received an email with subject "Código de acceso" to "user@dediez.software"
+
+    Scenario: Bioscore SSO asks for the second factor in required mode
+        Given two factor authentication is required
+        And two factor authentication for SSO is enabled
+        And user "user@dediez.software" with role "ROLE_USER" exists
+        And the Bioscore SSO token decodes to email "user@dediez.software"
+        When I go to "/login/sso/bioscore/callback?token=any-valid-sso-token"
+        Then the response has no remember me cookie
+        Then I am redirected to "/es/login/2fa"
+        Then going to "/es/profile" redirects to "/es/login/2fa"
+        When I go to "/es/login/2fa"
+        When I submit the two factor code from the last email
+        Then the response has a remember me cookie
+        Then I am redirected to "/es/"
+
+    Scenario: SSO keeps the requested language on the two-factor screen
+        Given two factor authentication is required
+        And two factor authentication for SSO is enabled
+        And user "user@dediez.software" with role "ROLE_USER" exists
+        And the Bioscore SSO token decodes to email "user@dediez.software"
+        When I go to "/login/sso/bioscore?locale=en"
+        Then the response status should be 302
+        When I go to "/login/sso/bioscore/callback?token=any-valid-sso-token"
+        Then I am redirected to "/en/login/2fa"
+        Then I received an email with subject "Access code" to "user@dediez.software"
+
+    Scenario: SSO ignores a requested language that is not enabled on the two-factor screen
+        Given two factor authentication is required
+        And two factor authentication for SSO is enabled
+        And user "user@dediez.software" with role "ROLE_USER" exists
+        And the Bioscore SSO token decodes to email "user@dediez.software"
+        When I go to "/login/sso/bioscore?locale=fr"
+        Then the response status should be 302
+        When I go to "/login/sso/bioscore/callback?token=any-valid-sso-token"
+        Then I am redirected to "/es/login/2fa"
+
+    Scenario: SSO signs in directly without method in optional mode even with the SSO flag
+        Given two factor authentication for SSO is enabled
+        And user "user@dediez.software" with role "ROLE_USER" exists
         And the SSO provider "google" identifies the user as "user@dediez.software"
         When I go to "/login/sso/google/callback"
         Then I am redirected to "/es/"
@@ -175,3 +225,30 @@ Feature:
         Then I am redirected to "/es/login/2fa"
         When I submit the two factor code from the last email
         Then the response has no remember me cookie
+
+    Scenario: The second factor is blocked per user after too many attempts
+        Given user "user@dediez.software" with two factor method "Email" exists
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        When I submit a wrong two factor code
+        Then I am redirected to "/es/login"
+        When I sign in with "user@dediez.software" and "apassword"
+        Then I am redirected to "/es/login/2fa"
+        When I submit a wrong two factor code
+        Then I see a text "Te quedan 2 intentos"
+        When I submit a wrong two factor code
+        Then the response status should be 429

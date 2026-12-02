@@ -105,4 +105,24 @@ class InMemoryMediaStorageTest extends TestCase
 
         $this->assertTrue($storage->exists('shared/file.txt'));
     }
+
+    public function testFailDeletesOnlyBreaksTheDeletion(): void
+    {
+        $storage = MediaStorageMother::inMemoryWith(['shared/file.txt' => 'hola']);
+
+        $storage->failDeletes();
+
+        $storage->write('shared/other.txt', MediaStorageMother::localFile('adios'));
+
+        $stream = $storage->read('shared/file.txt');
+
+        $this->assertSame('hola', stream_get_contents($stream));
+        $this->assertTrue($storage->exists('shared/other.txt'));
+
+        fclose($stream);
+
+        $this->expectException(NotStoredMediaException::class);
+
+        $storage->delete('shared/file.txt');
+    }
 }

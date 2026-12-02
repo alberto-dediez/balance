@@ -116,6 +116,6 @@ export default class extends Controller {
     }
 
     #removeItem() {
-        this.element.parentElement.remove();
+        (this.element.closest('.topbar-notifications__item') ?? this.element.parentElement).remove();
     }
 }

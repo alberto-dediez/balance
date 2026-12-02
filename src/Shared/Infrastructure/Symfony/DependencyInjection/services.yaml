@@ -34,6 +34,7 @@ parameters:
     ovh.s3.access_key: '%env(OVH_S3_ACCESS_KEY)%'
     ovh.s3.secret_key: '%env(OVH_S3_SECRET_KEY)%'
     ovh.s3.prefix: '%env(OVH_S3_PREFIX)%'
+    ovh.s3.timeout: '%env(int:OVH_S3_TIMEOUT)%'
     google_drive.credentials_file: '%env(GOOGLE_DRIVE_CREDENTIALS_FILE)%'
     google_drive.folder_id: '%env(GOOGLE_DRIVE_FOLDER_ID)%'
     shared.health_check.queue_max_wait_minutes: '%env(int:HEALTH_CHECK_QUEUE_MAX_WAIT_MINUTES)%'
@@ -211,6 +212,7 @@ services:
             $accessKey: '%ovh.s3.access_key%'
             $secretKey: '%ovh.s3.secret_key%'
             $httpClient: null
+            $timeout: '%ovh.s3.timeout%'
 
     AsyncAws\S3\S3Client:
         factory: ['@App\Shared\Infrastructure\Storage\Ovh\OvhS3ClientFactory', 'create']

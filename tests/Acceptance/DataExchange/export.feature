@@ -15,6 +15,24 @@ Feature:
         When I go to "/es/users/export"
         Then the response status should be 403
 
+    Scenario: As an owner the users exportation I register is restricted to my account
+        Given account "mycompany" with id "f3c2a1b4-5d6e-4f70-8a9b-0c1d2e3f4a5b" exists
+        And account "othercompany" with id "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d" exists
+        And user "owner@dediez.software" with role "ROLE_OWNER" of account "f3c2a1b4-5d6e-4f70-8a9b-0c1d2e3f4a5b" exists
+        When I am logged as "owner@dediez.software"
+        When I go to "/es/users/export"
+        When I submit a form with "" and button "Exportar"
+        Then I see a text "La exportación se está generando"
+        And the only exportation is filtered by account "f3c2a1b4-5d6e-4f70-8a9b-0c1d2e3f4a5b"
+
+    Scenario: As an owner a users export request without the form registers no exportation
+        Given account "mycompany" with id "f3c2a1b4-5d6e-4f70-8a9b-0c1d2e3f4a5b" exists
+        And user "owner@dediez.software" with role "ROLE_OWNER" of account "f3c2a1b4-5d6e-4f70-8a9b-0c1d2e3f4a5b" exists
+        When I am logged as "owner@dediez.software"
+        When I send a "POST" request to "/es/users/export"
+        Then the response status should be 200
+        And there are 0 exportations
+
     Scenario: An unknown export type returns 404
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
         When I am logged as "admin@dediez.software"

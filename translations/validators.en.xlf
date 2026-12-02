@@ -789,6 +789,10 @@
         <source>The lower bound must not be greater than the upper bound.</source>
         <target>The lower bound must not be greater than the upper bound.</target>
       </trans-unit>
+      <trans-unit id="3BuAgt." resname="notification_channel.signer_email_required">
+        <source>notification_channel.signer_email_required</source>
+        <target>Signer email is required when notification channel is Email.</target>
+      </trans-unit>
       <trans-unit id="KDstS.U" resname="Ya existe un factor de emisión para el año {{ year }}">
         <source>Ya existe un factor de emisión para el año {{ year }}</source>
         <target>There is already an emission factor for year {{ year }}</target>
@@ -816,6 +820,14 @@
       <trans-unit id="91by3u5" resname="Debe aceptar las condiciones para solicitar los créditos">
         <source>Debe aceptar las condiciones para solicitar los créditos</source>
         <target>You must accept the conditions to request the credits</target>
+      </trans-unit>
+      <trans-unit id="hLmVPgJ" resname="Por favor, selecciona un fichero.">
+        <source>Por favor, selecciona un fichero.</source>
+        <target>Please select a file.</target>
+      </trans-unit>
+      <trans-unit id="InthcrL" resname="Por favor, sube un fichero PDF válido.">
+        <source>Por favor, sube un fichero PDF válido.</source>
+        <target>Please upload a valid PDF file.</target>
       </trans-unit>
     </body>
   </file>

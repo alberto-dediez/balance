@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Security\Infrastructure\Symfony\Event;
 
+use App\Security\Infrastructure\Symfony\Security\SecurityUser;
+use App\Security\Infrastructure\Symfony\Security\SsoAuthenticator;
 use App\Security\Infrastructure\Symfony\Security\TwoFactor\TwoFactorToken;
+use App\Shared\Domain\Model\Locale\Locale;
 use App\Shared\Domain\Model\Locale\LocaleGetter;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -40,6 +43,30 @@ class TwoFactorPendingLoginSuccessListener
             $this->saveTargetPath($event->getRequest()->getSession(), $token->firewallName(), $targetPath);
         }
 
-        $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login_two_factor', ['_locale' => LocaleGetter::locale()->value])));
+        $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login_two_factor', ['_locale' => $this->resolveLocale($event)])));
+    }
+
+    private function resolveLocale(LoginSuccessEvent $event): string
+    {
+        $request = $event->getRequest();
+
+        if ($request->attributes->has('_locale')) {
+            return LocaleGetter::locale()->value;
+        }
+
+        $sessionLocale = $request->hasSession() ? $request->getSession()->get(SsoAuthenticator::LOCALE_SESSION_KEY) : null;
+        $locale = is_string($sessionLocale) ? Locale::tryFrom($sessionLocale) : null;
+
+        if ($locale instanceof Locale) {
+            return $locale->value;
+        }
+
+        $user = $event->getAuthenticatedToken()->getUser();
+
+        if ($user instanceof SecurityUser && $user->preferredLocale() instanceof Locale) {
+            return $user->preferredLocale()->value;
+        }
+
+        return LocaleGetter::locale()->value;
     }
 }

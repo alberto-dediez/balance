@@ -16,6 +16,9 @@ Feature:
         Then I see a text 'data-event="assistant-toggle"'
         Then I see a text "Enviar formulario"
         Then I see a text "Asistente IA"
+        Then I see a text 'data-combination="shift+a" data-global="0"'
+        Then I see a text 'data-event="assistant-new-conversation"'
+        Then I see a text "Nueva conversación con el asistente"
 
     Scenario: An owner does not get the assistant shortcut
         Given user "owner@dediez.software" with role "ROLE_OWNER" exists
@@ -25,6 +28,8 @@ Feature:
         Then I see a text 'data-combination="ctrl+f1"'
         Then I do not see a text 'data-combination="a"'
         Then I do not see a text 'data-event="assistant-toggle"'
+        Then I do not see a text 'data-combination="shift+a"'
+        Then I do not see a text 'data-event="assistant-new-conversation"'
 
     Scenario: The search listens to the shortcut event and the profile menu opens the help
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
@@ -41,6 +46,7 @@ Feature:
         Then the response status should be 200
         Then I see a text "Keyboard shortcuts"
         Then I see a text "Send form"
+        Then I see a text "New assistant conversation"
 
     Scenario: The register button of a form is sent with Ctrl+Enter
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
