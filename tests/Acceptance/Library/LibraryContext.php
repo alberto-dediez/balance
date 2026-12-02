@@ -729,6 +729,14 @@ final class LibraryContext implements Context
         Assert::assertTrue($this->getSystemBackupStorage()->exists(sprintf('test/files/%s/%s.enc', $relativeUploadsDir, $path)));
     }
 
+    #[Then('the system backup storage does not contain file :path')]
+    public function theSystemBackupStorageDoesNotContainFile(string $path): void
+    {
+        $relativeUploadsDir = substr($this->uploadsDir(), strlen(rtrim($this->projectDir(), '/')) + 1);
+
+        Assert::assertFalse($this->getSystemBackupStorage()->exists(sprintf('test/files/%s/%s.enc', $relativeUploadsDir, $path)));
+    }
+
     #[Then('file :path exists in the uploads directory with content :content')]
     public function fileExistsInTheUploadsDirectoryWithContent(string $path, string $content): void
     {

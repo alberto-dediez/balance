@@ -121,11 +121,28 @@ class RestoreSystemBackupFilesServiceTest extends TestCase
         $this->assertFileDoesNotExist($this->projectDir . '/var/uploads/a.pdf');
     }
 
-    private function createSUT(): RestoreSystemBackupFilesService
+    public function testSkipsTheExcludedFiles(): void
+    {
+        $this->backedUp('var/uploads/tmp/a.log', 'a');
+
+        foreach ([false, true] as $overwrite) {
+            $response = $this->createSUT(['var/uploads/tmp'])(new RestoreSystemBackupFilesRequest(overwrite: $overwrite), UserMother::systemUser());
+
+            $this->assertSame(0, $response->restored);
+            $this->assertSame(1, $response->excluded);
+            $this->assertSame([], $response->failures);
+            $this->assertFileDoesNotExist($this->projectDir . '/var/uploads/tmp/a.log');
+        }
+    }
+
+    /**
+     * @param list<string> $excludedDirectories
+     */
+    private function createSUT(array $excludedDirectories = []): RestoreSystemBackupFilesService
     {
         return new RestoreSystemBackupFilesService(
             $this->files,
-            new FilesystemBackupSourceFiles($this->projectDir, ['var/uploads'], $this->projectDir . '/var/uploads/library', true),
+            new FilesystemBackupSourceFiles($this->projectDir, ['var/uploads'], $this->projectDir . '/var/uploads/library', true, $excludedDirectories),
             $this->backup,
             $this->cipher,
             new SystemBackupPaths('test'),

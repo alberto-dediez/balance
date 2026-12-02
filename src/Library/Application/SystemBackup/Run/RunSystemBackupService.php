@@ -45,6 +45,8 @@ class RunSystemBackupService implements CommandHandler
 
     private int $filesPurged = 0;
 
+    private bool $excludedPurgeFailed = false;
+
     /** @var list<string> */
     private array $failures = [];
 
@@ -76,6 +78,7 @@ class RunSystemBackupService implements CommandHandler
         $this->filesFailed = 0;
         $this->dumpsPurged = 0;
         $this->filesPurged = 0;
+        $this->excludedPurgeFailed = false;
         $this->failures = [];
         $this->temporaryFiles = [];
 
@@ -264,12 +267,34 @@ class RunSystemBackupService implements CommandHandler
                     continue;
                 }
 
+                if ($this->retentionDays > 0 && $this->sourceFiles->isExcluded($row->path())) {
+                    if ($this->excludedPurgeFailed) {
+                        continue;
+                    }
+
+                    $this->purgeExcluded($row);
+
+                    continue;
+                }
+
                 $row->markRemoved($request->now);
                 $this->files->save($row);
                 ++$this->filesRemoved;
             }
 
             $this->unitOfWorkReleaser->release();
+        }
+    }
+
+    private function purgeExcluded(SystemBackupFile $row): void
+    {
+        try {
+            $this->backup->delete($this->paths->file($row->path()));
+            $this->files->remove($row);
+            ++$this->filesPurged;
+        } catch (\Throwable $exception) {
+            $this->excludedPurgeFailed = true;
+            $this->recordFailure($row->path(), $exception);
         }
     }
 

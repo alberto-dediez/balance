@@ -159,7 +159,7 @@ class RunSystemBackupServiceTest extends TestCase
         $this->assertSame('signed document v2', $this->decrypt('test/files/var/uploads/signatures/1/signed.pdf.enc'));
     }
 
-    public function testFileThatLeavesTheScopeIsMarkedAsRemoved(): void
+    public function testLibraryFilesThatLeaveTheScopeArePurgedAtOnce(): void
     {
         $this->putFile('var/uploads/library/account/logo.png', 'logo');
 
@@ -169,9 +169,93 @@ class RunSystemBackupServiceTest extends TestCase
 
         $second = $this->createSUT(mediaBackupEnabled: true)($this->request($this->now->modify('+1 day')), UserMother::systemUser());
 
+        $this->assertSame(1, $second->filesPurged);
+        $this->assertSame(0, $second->filesRemoved);
+        $this->assertSame([], $this->files->findByPaths(['var/uploads/library/account/logo.png']));
+        $this->assertFalse($this->backup->exists('test/files/var/uploads/library/account/logo.png.enc'));
+    }
+
+    public function testExcludedFileIsPurgedAtOnce(): void
+    {
+        $this->putFile('var/uploads/tmp/a.log', 'temporary');
+
+        $first = $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $this->assertSame(3, $first->filesCopied);
+
+        $second = $this->createSUT(excludedDirectories: ['var/uploads/tmp'])($this->request($this->now->modify('+1 day')), UserMother::systemUser());
+
+        $this->assertSame(SystemBackupStatus::Completed, $second->status);
+        $this->assertSame(1, $second->filesPurged);
+        $this->assertSame(0, $second->filesRemoved);
+        $this->assertSame(2, $second->filesUnchanged);
+        $this->assertSame([], $this->files->findByPaths(['var/uploads/tmp/a.log']));
+        $this->assertFalse($this->backup->exists('test/files/var/uploads/tmp/a.log.enc'));
+        $this->assertFalse($this->row('var/uploads/signatures/1/signed.pdf')->isRemoved());
+        $this->assertTrue($this->backup->exists('test/files/var/uploads/signatures/1/signed.pdf.enc'));
+    }
+
+    public function testExcludedFileIsOnlyMarkedAsRemovedWithoutRetention(): void
+    {
+        $this->putFile('var/uploads/tmp/a.log', 'temporary');
+
+        $this->createSUT(retentionDays: 0)($this->request(), UserMother::systemUser());
+
+        $second = $this->createSUT(retentionDays: 0, excludedDirectories: ['var/uploads/tmp'])($this->request($this->now->modify('+1 day')), UserMother::systemUser());
+
+        $this->assertSame(0, $second->filesPurged);
         $this->assertSame(1, $second->filesRemoved);
-        $this->assertTrue($this->row('var/uploads/library/account/logo.png')->isRemoved());
-        $this->assertTrue($this->backup->exists('test/files/var/uploads/library/account/logo.png.enc'));
+        $this->assertTrue($this->row('var/uploads/tmp/a.log')->isRemoved());
+        $this->assertTrue($this->backup->exists('test/files/var/uploads/tmp/a.log.enc'));
+    }
+
+    public function testExcludedFileDeletionFailureKeepsTheRow(): void
+    {
+        $this->putFile('var/uploads/tmp/a.log', 'temporary');
+        $this->putFile('var/uploads/tmp/b.log', 'temporary');
+
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $this->backup->failDeletes();
+
+        $second = $this->createSUT(excludedDirectories: ['var/uploads/tmp'])($this->request($this->now->modify('+1 day')), UserMother::systemUser());
+
+        $this->assertSame(SystemBackupStatus::CompletedWithErrors, $second->status);
+        $this->assertSame(0, $second->filesPurged);
+        $this->assertSame(0, $second->filesRemoved);
+        $this->assertSame(0, $second->filesFailed);
+        $this->assertCount(1, $second->failures);
+        $this->assertFalse($this->row('var/uploads/tmp/a.log')->isRemoved());
+        $this->assertFalse($this->row('var/uploads/tmp/b.log')->isRemoved());
+        $this->assertTrue($this->backup->exists('test/files/var/uploads/tmp/a.log.enc'));
+        $this->assertTrue($this->backup->exists('test/files/var/uploads/tmp/b.log.enc'));
+        $this->assertStringStartsWith('var/uploads/tmp/a.log: ', (string) $this->currentBackup()->error());
+
+        $this->backup->allowDeletes();
+
+        $third = $this->createSUT(excludedDirectories: ['var/uploads/tmp'])($this->request($this->now->modify('+2 days')), UserMother::systemUser());
+
+        $this->assertSame(SystemBackupStatus::Completed, $third->status);
+        $this->assertSame(2, $third->filesPurged);
+        $this->assertSame(0, $third->filesRemoved);
+        $this->assertSame([], $this->files->findByPaths(['var/uploads/tmp/a.log', 'var/uploads/tmp/b.log']));
+        $this->assertFalse($this->backup->exists('test/files/var/uploads/tmp/a.log.enc'));
+        $this->assertFalse($this->backup->exists('test/files/var/uploads/tmp/b.log.enc'));
+    }
+
+    public function testInvalidExclusionCompletesWithErrorsWithoutTouchingFiles(): void
+    {
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $second = $this->createSUT(excludedDirectories: ['var/uploads'])($this->request($this->now->modify('+1 day')), UserMother::systemUser());
+
+        $this->assertSame(SystemBackupStatus::CompletedWithErrors, $second->status);
+        $this->assertSame(0, $second->filesRemoved);
+        $this->assertSame(0, $second->filesPurged);
+        $this->assertStringContainsString('covers the whole source directory', $second->failures[0]);
+        $this->assertFalse($this->row('var/uploads/signatures/1/signed.pdf')->isRemoved());
+        $this->assertTrue($this->backup->exists('test/files/var/uploads/signatures/1/signed.pdf.enc'));
+        $this->assertTrue($this->currentBackup()->hasDump());
     }
 
     public function testDisappearedFileIsMarkedAndCopiedAgainWhenItReappears(): void
@@ -423,6 +507,9 @@ class RunSystemBackupServiceTest extends TestCase
         $this->assertNull($expired->dumpPurgedAt());
     }
 
+    /**
+     * @param list<string> $excludedDirectories
+     */
     private function createSUT(
         bool $enabled = true,
         ?string $key = null,
@@ -430,11 +517,12 @@ class RunSystemBackupServiceTest extends TestCase
         bool $mediaBackupEnabled = true,
         ?BackupSourceFiles $sourceFiles = null,
         int $retentionDays = 14,
+        array $excludedDirectories = [],
     ): RunSystemBackupService {
         return new RunSystemBackupService(
             systemBackups: $this->systemBackups,
             files: $this->files,
-            sourceFiles: $sourceFiles ?? $this->sourceFiles($mediaBackupEnabled),
+            sourceFiles: $sourceFiles ?? $this->sourceFiles($mediaBackupEnabled, $excludedDirectories),
             dumper: $this->dumper,
             cipher: new SodiumBackupCipher($key ?? SodiumBackupCipherTest::key()),
             secrets: $this->secrets,
@@ -449,13 +537,17 @@ class RunSystemBackupServiceTest extends TestCase
         );
     }
 
-    private function sourceFiles(bool $mediaBackupEnabled = true): FilesystemBackupSourceFiles
+    /**
+     * @param list<string> $excludedDirectories
+     */
+    private function sourceFiles(bool $mediaBackupEnabled = true, array $excludedDirectories = []): FilesystemBackupSourceFiles
     {
         return new FilesystemBackupSourceFiles(
             $this->projectDir,
             ['var/uploads', 'var/assessment-reports', 'var/storage'],
             $this->projectDir . '/var/uploads/library',
             $mediaBackupEnabled,
+            $excludedDirectories,
         );
     }
 
@@ -501,6 +593,11 @@ class RunSystemBackupServiceTest extends TestCase
             public function exists(string $path): bool
             {
                 return $this->inner->exists($path);
+            }
+
+            public function isExcluded(string $path): bool
+            {
+                return $this->inner->isExcluded($path);
             }
 
             public function write(string $path, string $localPath): void

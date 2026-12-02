@@ -61,6 +61,7 @@ class RestoreSystemBackupFilesCommand extends Command
                 [$dryRun ? 'a restaurar' : 'restaurados', (string) $response->restored],
                 ['ya presentes en disco', (string) $response->alreadyPresent],
                 ['no encontrados en la copia', (string) $response->missingInBackup],
+                ['excluidos de la copia', (string) $response->excluded],
                 ['errores', (string) count($response->failures)],
             ],
         );

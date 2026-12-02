@@ -67,3 +67,12 @@ Feature:
         When command "library:system-backup:run" is executed
         Then Is Executed Successfully
         Then the command output shows 1 for "volcados purgados"
+
+    Scenario: The system backup skips the excluded directories
+        Given file "signatures/behat/signed.pdf" with content "signed document" exists in the uploads directory
+        Given file "system-backup-excluded/run.log" with content "temporary" exists in the uploads directory
+        Given I am the system
+        When command "library:system-backup:run" is executed
+        Then Is Executed Successfully
+        Then the system backup storage contains file "signatures/behat/signed.pdf"
+        Then the system backup storage does not contain file "system-backup-excluded/run.log"

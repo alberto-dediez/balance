@@ -16,6 +16,7 @@ class RestoreSystemBackupFilesResponse implements CommandResponse
         public int $restored,
         public int $alreadyPresent,
         public int $missingInBackup,
+        public int $excluded,
         public array $failures,
         public array $paths,
     ) {}

@@ -38,6 +38,7 @@ class RestoreSystemBackupFilesService implements CommandHandler
         $restored = 0;
         $alreadyPresent = 0;
         $missingInBackup = 0;
+        $excluded = 0;
         $failures = [];
         $paths = [];
         $afterPath = '';
@@ -59,6 +60,12 @@ class RestoreSystemBackupFilesService implements CommandHandler
                 }
 
                 try {
+                    if ($this->sourceFiles->isExcluded($path)) {
+                        ++$excluded;
+
+                        continue;
+                    }
+
                     if (!$request->overwrite && $this->sourceFiles->exists($path)) {
                         ++$alreadyPresent;
 
@@ -96,6 +103,7 @@ class RestoreSystemBackupFilesService implements CommandHandler
             restored: $restored,
             alreadyPresent: $alreadyPresent,
             missingInBackup: $missingInBackup,
+            excluded: $excluded,
             failures: $failures,
             paths: $paths,
         );

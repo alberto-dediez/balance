@@ -18,5 +18,7 @@ interface BackupSourceFiles
 
     public function exists(string $path): bool;
 
+    public function isExcluded(string $path): bool;
+
     public function write(string $path, string $localPath): void;
 }

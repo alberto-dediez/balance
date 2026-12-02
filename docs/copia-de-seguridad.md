@@ -23,6 +23,7 @@ SYSTEM_BACKUP_OVH_PREFIX=system-backup
 SYSTEM_BACKUP_GOOGLE_DRIVE_FOLDER_ID=
 SYSTEM_BACKUP_DIR=/mnt/backup/system # solo con local; por defecto var/backups/system
 SYSTEM_BACKUP_DIRECTORIES=var/uploads,var/assessment-reports,var/storage
+SYSTEM_BACKUP_EXCLUDED_DIRECTORIES=    # carpetas que se saltan, p. ej. var/uploads/tmp
 SYSTEM_BACKUP_SECRETS=APP_SECRET,SIGNATURE_HMAC_SECRET
 SYSTEM_BACKUP_ENCRYPTION_KEY=        # openssl rand -base64 32
 SYSTEM_BACKUP_RETENTION_DAYS=14
@@ -31,7 +32,10 @@ SYSTEM_BACKUP_MYSQLDUMP_BINARY=mysqldump
 ```
 
 - **`SYSTEM_BACKUP_PLATFORM`** es obligatorio: identificador de la plataforma (`[a-z0-9-]`, p. ej. `hydra`, `balance`) que se antepone a todas las rutas. Permite que varias plataformas compartan bucket, prefijo o carpeta de Drive sin mezclarse. **Se elige una vez**: si se cambia con copias ya hechas, las anteriores quedan bajo el identificador antiguo, `restore-files` no las encuentra y los ficheros no se vuelven a subir porque constan como copiados.
-- **`SYSTEM_BACKUP_DIRECTORIES`**: carpetas relativas a la raíz del proyecto, separadas por comas. Una carpeta que no existe se ignora. `var/uploads/library` se excluye si la copia de la biblioteca está activada (`MEDIA_BACKUP_ENABLED=true`). `var/sqlite` (datos de las importaciones) no está en la lista por defecto: tras una recuperación las importaciones ya hechas no se pueden abrir ni reanudar. Cada proyecto añade sus carpetas propias (p. ej. `var/boards`, `var/data`).
+- **`SYSTEM_BACKUP_DIRECTORIES`**: carpetas relativas a la raíz del proyecto, separadas por comas. Una carpeta que no existe se ignora. `var/uploads/library` se excluye si la copia de la biblioteca está activada (`MEDIA_BACKUP_ENABLED=true`); al activarla, las copias de la biblioteca que había hecho la copia del sistema se borran del almacén en la pasada siguiente, así que conviene esperar a que la copia de la biblioteca haya terminado su primera pasada. `var/sqlite` (datos de las importaciones) no está en la lista por defecto: tras una recuperación las importaciones ya hechas no se pueden abrir ni reanudar. Cada proyecto añade sus carpetas propias (p. ej. `var/boards`, `var/data`).
+- **`SYSTEM_BACKUP_EXCLUDED_DIRECTORIES`**: carpetas, relativas a la raíz y separadas por comas, que se saltan dentro de las de origen. Sirve para lo que se regenera o es temporal. Se prefiere a sustituir `var/uploads` por una lista de subcarpetas porque lo nuevo se sigue copiando por defecto.
+  - Una exclusión que no está dentro de ninguna carpeta de origen se ignora. Una exclusión fuera del proyecto, o que coincide con una carpeta de origen entera o la contiene, deja la copia en **Completada con errores** sin tocar ningún fichero.
+  - **Los ficheros de una carpeta recién excluida se borran del almacén en la pasada siguiente** (salvo con `SYSTEM_BACKUP_RETENTION_DAYS=0`, que solo los marca como eliminados) y `restore-files` no los repone. Quitar una exclusión los vuelve a subir.
 - **`SYSTEM_BACKUP_SECRETS`**: nombres de las variables de entorno que viajan cifradas con cada volcado. `APP_SECRET` cifra los secretos del doble factor (y en algunos proyectos el *Vault* o los tokens de calendario) y `SIGNATURE_HMAC_SECRET` verifica las firmas emitidas: sin ellos la base de datos restaurada pierde esos datos. Las claves JWT se regeneran y el JSON de Google Drive hace falta para leer la propia copia, así que no se incluyen.
 - El destino no puede coincidir con el almacén de la biblioteca, con su copia, con el directorio de fallback ni estar dentro de una carpeta de origen: la plataforma lo rechaza.
 - **`local` no protege del fallo del disco**: `var/backups/system` está en el mismo volumen que los datos. Úsalo solo con un `SYSTEM_BACKUP_DIR` en otro disco o montaje.
@@ -97,7 +101,7 @@ El comando nunca sobrescribe un fichero de salida existente y crea el fichero de
    gunzip -c var/restore/dump.sql.gz | mysql --defaults-extra-file=/ruta/credenciales.cnf nombre_base_de_datos
    ```
 3. Comprueba que `APP_SECRET` y `SIGNATURE_HMAC_SECRET` del `.env.local` coinciden con los del fichero de secretos; si no, restáuralos.
-4. Ejecuta `php bin/console library:system-backup:restore-files --dry-run` y después sin `--dry-run` para reponer los ficheros que falten.
+4. Ejecuta `php bin/console library:system-backup:restore-files --dry-run` y después sin `--dry-run` para reponer los ficheros que falten. La tabla de resultados muestra también los «excluidos de la copia», que no se reponen.
 5. Borra la carpeta `var/restore/` con los ficheros descifrados (`rm -rf var/restore`).
 
 ### Servidor destruido

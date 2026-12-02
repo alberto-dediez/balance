@@ -38,6 +38,11 @@ class InMemoryMediaStorage implements MediaStorage
         $this->failDeletes = true;
     }
 
+    public function allowDeletes(): void
+    {
+        $this->failDeletes = false;
+    }
+
     public function store(MediaId $mediaId, ?AccountId $accountId, string $extension, string $localPath): string
     {
         $relativePath = MediaPath::from($mediaId, $accountId, $extension);

@@ -20,6 +20,7 @@ parameters:
     app.system_backup_retention_days: '%env(int:SYSTEM_BACKUP_RETENTION_DAYS)%'
     app.system_backup_monthly_retention_months: '%env(int:SYSTEM_BACKUP_MONTHLY_RETENTION_MONTHS)%'
     app.system_backup_directories: '%env(csv:SYSTEM_BACKUP_DIRECTORIES)%'
+    app.system_backup_excluded_directories: '%env(csv:SYSTEM_BACKUP_EXCLUDED_DIRECTORIES)%'
     app.system_backup_secrets: '%env(csv:SYSTEM_BACKUP_SECRETS)%'
     app.system_backup_encryption_key: '%env(SYSTEM_BACKUP_ENCRYPTION_KEY)%'
     app.system_backup_mysqldump_binary: '%env(SYSTEM_BACKUP_MYSQLDUMP_BINARY)%'
@@ -214,6 +215,7 @@ services:
             $directories: '%app.system_backup_directories%'
             $mediaDir: '%app.media_dir%'
             $mediaBackupEnabled: '%app.media_backup_enabled%'
+            $excludedDirectories: '%app.system_backup_excluded_directories%'
 
     App\Library\Infrastructure\SystemBackup\EnvironmentBackupSecrets:
         arguments:
@@ -347,6 +349,7 @@ when@test:
                 $directories: ['%app.uploads_dir%']
                 $mediaDir: '%app.media_dir%'
                 $mediaBackupEnabled: true
+                $excludedDirectories: ['%app.uploads_dir%/system-backup-excluded']
 
         App\Library\Infrastructure\SystemBackup\InMemoryDatabaseDumper:
             public: true

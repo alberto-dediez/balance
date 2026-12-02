@@ -13,14 +13,25 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
     /** @var list<string> */
     private array $unreadable = [];
 
+    /** @var list<string> */
+    private array $excluded = [];
+
+    /** @var list<string>|null */
+    private ?array $resolvedDirectories = null;
+
+    /** @var list<string>|null */
+    private ?array $resolvedExcludedDirectories = null;
+
     /**
      * @param list<string> $directories
+     * @param list<string> $excludedDirectories
      */
     public function __construct(
         private readonly string $projectDir,
         private readonly array $directories,
         private readonly string $mediaDir,
         private readonly bool $mediaBackupEnabled,
+        private readonly array $excludedDirectories = [],
     ) {}
 
     /**
@@ -29,7 +40,7 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
     public function files(): iterable
     {
         $this->unreadable = [];
-        $excluded = $this->excludedDirectories();
+        $this->excluded = $this->excludedDirectories();
 
         foreach ($this->configuredDirectories() as $directory) {
             if (!is_dir($directory) || is_link($directory)) {
@@ -45,7 +56,7 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveCallbackFilterIterator(
                     new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-                    $this->skipUnreadableDirectory(...),
+                    $this->skipDirectory(...),
                 ),
                 \RecursiveIteratorIterator::LEAVES_ONLY,
                 \RecursiveIteratorIterator::CATCH_GET_CHILD,
@@ -59,7 +70,7 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
 
                 $absolutePath = $file->getPathname();
 
-                if (self::isInsideAny($absolutePath, $excluded)) {
+                if (self::isInsideAny($absolutePath, $this->excluded)) {
                     continue;
                 }
 
@@ -88,12 +99,20 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
         return $this->isInScope($absolutePath) && is_file($absolutePath) && !is_link($absolutePath);
     }
 
+    public function isExcluded(string $path): bool
+    {
+        $absolutePath = $this->absolutePath($path);
+
+        return self::isInsideAny($absolutePath, $this->configuredDirectories())
+            && self::isInsideAny($absolutePath, $this->excludedDirectories());
+    }
+
     public function write(string $path, string $localPath): void
     {
         $absolutePath = $this->absolutePath($path);
 
-        if (!self::isInsideAny($absolutePath, $this->configuredDirectories())) {
-            throw new SystemBackupException(sprintf('The path "%s" is outside the system backup directories', $path));
+        if (!$this->isInScope($absolutePath)) {
+            throw new SystemBackupException(sprintf('The path "%s" is outside the system backup directories or excluded', $path));
         }
 
         $directory = dirname($absolutePath);
@@ -107,15 +126,21 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
         }
     }
 
-    private function skipUnreadableDirectory(\SplFileInfo $file): bool
+    private function skipDirectory(\SplFileInfo $file): bool
     {
-        if (!$file->isDir() || $file->isLink() || ($file->isReadable() && $file->isExecutable())) {
+        if (!$file->isDir() || $file->isLink()) {
             return true;
         }
 
-        if (!self::isInsideAny($file->getPathname(), $this->excludedDirectories())) {
-            $this->unreadable[] = $this->relativePath($file->getPathname());
+        if (self::isInsideAny($file->getPathname(), $this->excluded)) {
+            return false;
         }
+
+        if ($file->isReadable() && $file->isExecutable()) {
+            return true;
+        }
+
+        $this->unreadable[] = $this->relativePath($file->getPathname());
 
         return false;
     }
@@ -131,28 +156,23 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
      */
     private function configuredDirectories(): array
     {
-        $projectDir = self::normalize($this->projectDir);
+        if (null !== $this->resolvedDirectories) {
+            return $this->resolvedDirectories;
+        }
+
         $directories = [];
 
         foreach ($this->directories as $directory) {
-            $directory = trim($directory);
+            $absolute = $this->resolveDirectory($directory, 'The system backup directory "%s" is outside the project');
 
-            if ('' === $directory) {
-                continue;
+            if (null !== $absolute) {
+                $directories[] = $absolute;
             }
-
-            $absolute = self::normalize(str_starts_with($directory, '/') ? $directory : $projectDir . '/' . $directory);
-
-            if (!self::isInside($absolute, $projectDir) || $absolute === $projectDir) {
-                throw new SystemBackupException(sprintf('The system backup directory "%s" is outside the project', $directory));
-            }
-
-            $directories[] = $absolute;
         }
 
         $directories = array_values(array_unique($directories));
 
-        return array_values(array_filter(
+        return $this->resolvedDirectories = array_values(array_filter(
             $directories,
             static fn(string $directory): bool => !self::isInsideAny(
                 $directory,
@@ -166,7 +186,48 @@ class FilesystemBackupSourceFiles implements BackupSourceFiles
      */
     private function excludedDirectories(): array
     {
-        return $this->mediaBackupEnabled ? [self::normalize($this->mediaDir)] : [];
+        if (null !== $this->resolvedExcludedDirectories) {
+            return $this->resolvedExcludedDirectories;
+        }
+
+        $sources = $this->configuredDirectories();
+        $excluded = $this->mediaBackupEnabled ? [self::normalize($this->mediaDir)] : [];
+
+        foreach ($this->excludedDirectories as $directory) {
+            $absolute = $this->resolveDirectory($directory, 'The system backup excluded directory "%s" is outside the project');
+
+            if (null === $absolute) {
+                continue;
+            }
+
+            foreach ($sources as $source) {
+                if (self::isInside($source, $absolute)) {
+                    throw new SystemBackupException(sprintf('The system backup excluded directory "%s" covers the whole source directory "%s"', trim($directory), $this->relativePath($source)));
+                }
+            }
+
+            $excluded[] = $absolute;
+        }
+
+        return $this->resolvedExcludedDirectories = array_values(array_unique($excluded));
+    }
+
+    private function resolveDirectory(string $directory, string $message): ?string
+    {
+        $directory = trim($directory);
+
+        if ('' === $directory) {
+            return null;
+        }
+
+        $projectDir = self::normalize($this->projectDir);
+        $absolute = self::normalize(str_starts_with($directory, '/') ? $directory : $projectDir . '/' . $directory);
+
+        if (!self::isInside($absolute, $projectDir) || $absolute === $projectDir) {
+            throw new SystemBackupException(sprintf($message, $directory));
+        }
+
+        return $absolute;
     }
 
     private function absolutePath(string $path): string
