@@ -16,8 +16,8 @@ use App\CarbonFootprint\Domain\Model\TripCalculationLink\TripCalculationLink;
 use App\CarbonFootprint\Domain\Model\TripCalculationLink\TripCalculationLinkId;
 use App\CarbonFootprint\Domain\Model\TripCalculationLink\TripCalculationLinkRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\AccountTripCalculationsExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\User;
@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class AccountTripCalculationsExportationType implements FilterAuthorizedExportationType
+class AccountTripCalculationsExportationType implements ExportationType
 {
     public function __construct(
         private readonly TripCalculationRepository $tripCalculationRepository,
@@ -165,17 +165,16 @@ class AccountTripCalculationsExportationType implements FilterAuthorizedExportat
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        return $this->authorizer->canDoThat(
-            $this->linkOf($this->currentAccountIdProvider->currentAccountId()),
-            Action::Export,
-            $user,
-        );
-    }
+        if (null === $filter) {
+            return $this->authorizer->canDoThat(
+                $this->linkOf($this->currentAccountIdProvider->currentAccountId()),
+                Action::Export,
+                $user,
+            );
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof AccountTripCalculationsExportFilter || !$filter->accountId instanceof AccountId) {
             return false;
         }

@@ -154,6 +154,39 @@ class ExecuteExportationServiceTest extends TestCase
         $this->assertNotEmpty(array_filter($events, static fn($event): bool => $event instanceof ExportationFailed));
     }
 
+    public function testFailsWhenTheTypeNoLongerAuthorizesTheUser(): void
+    {
+        $exportation = ExportationMother::registered(columns: ['username']);
+
+        $repository = new InMemoryExportationRepository();
+        $repository->add($exportation);
+
+        $storage = new SpyExportStorage();
+        $writer = new SpyExportWriter();
+
+        $sut = new ExecuteExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType(authorized: false)]),
+            $storage,
+            $writer,
+            $this->translator(),
+        );
+
+        $response = $sut(new ExecuteExportationRequest($exportation->id()), UserMother::adminUser());
+
+        $this->assertFalse($response->success);
+
+        $persisted = $repository->find($exportation->id());
+        $this->assertNotNull($persisted);
+        $this->assertTrue($persisted->isFailed());
+        $this->assertSame('Export filter not allowed', $persisted->errorMessage());
+        $this->assertSame(0, $storage->storeCalls);
+        $this->assertSame([], $writer->rows);
+
+        $events = $this->spySubscriber->events();
+        $this->assertNotEmpty(array_filter($events, static fn($event): bool => $event instanceof ExportationFailed));
+    }
+
     public function testIsHandled(): void
     {
         $sut = new ExecuteExportationService(

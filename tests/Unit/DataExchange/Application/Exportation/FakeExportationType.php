@@ -70,7 +70,7 @@ class FakeExportationType implements ExportationType
         yield from $this->rows;
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
         return $this->authorized;
     }

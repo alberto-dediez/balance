@@ -265,9 +265,9 @@ class PropertyTripCalculationsExportationTypeTest extends TestCase
         $propertyId = PropertyId::generate();
         $this->propertyRepository->add(PropertyMother::from($propertyId, accountId: new AccountId('account-id')));
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
+        self::assertTrue($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
         ));
     }
 
@@ -276,9 +276,9 @@ class PropertyTripCalculationsExportationTypeTest extends TestCase
         $propertyId = PropertyId::generate();
         $this->propertyRepository->add(PropertyMother::from($propertyId, accountId: new AccountId('other-account')));
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
         ));
     }
 
@@ -293,14 +293,14 @@ class PropertyTripCalculationsExportationTypeTest extends TestCase
         $ownPropertyId = PropertyId::generate();
         $this->propertyRepository->add(PropertyMother::from($ownPropertyId, accountId: new AccountId('account-id')));
 
-        self::assertTrue($sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: $impersonatedPropertyId),
+        self::assertTrue($sut->isAuthorized(
             $owner,
+            new PropertyTripCalculationsExportFilter(propertyId: $impersonatedPropertyId),
         ));
 
-        self::assertFalse($sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: $ownPropertyId),
+        self::assertFalse($sut->isAuthorized(
             $owner,
+            new PropertyTripCalculationsExportFilter(propertyId: $ownPropertyId),
         ));
     }
 
@@ -309,31 +309,31 @@ class PropertyTripCalculationsExportationTypeTest extends TestCase
         $propertyId = PropertyId::generate();
         $this->propertyRepository->add(PropertyMother::from($propertyId, accountId: new AccountId('other-account')));
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
+        self::assertTrue($this->sut->isAuthorized(
             UserMother::adminUser(),
+            new PropertyTripCalculationsExportFilter(propertyId: $propertyId),
         ));
     }
 
     public function testDoesNotAuthorizeAFilterWithoutProperty(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::adminUser(),
+            new PropertyTripCalculationsExportFilter(),
         ));
     }
 
     public function testDoesNotAuthorizeAnUnknownProperty(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new PropertyTripCalculationsExportFilter(propertyId: PropertyId::generate()),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::adminUser(),
+            new PropertyTripCalculationsExportFilter(propertyId: PropertyId::generate()),
         ));
     }
 
     public function testDoesNotAuthorizeAnotherFilterClass(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(new \stdClass(), UserMother::adminUser()));
+        self::assertFalse($this->sut->isAuthorized(UserMother::adminUser(), new \stdClass()));
     }
 
     private function sutWithCurrentAccount(AccountId $currentAccountId): PropertyTripCalculationsExportationType

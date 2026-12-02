@@ -135,7 +135,7 @@ class MerchandisingItemsExportationType implements ExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
         return $this->authorizer->canDoThat(
             new MerchandisingItem(id: MerchandisingItemId::generate()),

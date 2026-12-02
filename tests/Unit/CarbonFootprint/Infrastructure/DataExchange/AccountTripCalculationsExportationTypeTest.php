@@ -168,10 +168,10 @@ class AccountTripCalculationsExportationTypeTest extends TestCase
     {
         $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id'));
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(new AccountTripCalculationsExportFilter(accountId: new AccountId('account-id')), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new AccountTripCalculationsExportFilter(accountId: new AccountId('another-account-id')), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new AccountTripCalculationsExportFilter(), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new \stdClass(), $owner));
+        self::assertTrue($this->sut->isAuthorized($owner, new AccountTripCalculationsExportFilter(accountId: new AccountId('account-id'))));
+        self::assertFalse($this->sut->isAuthorized($owner, new AccountTripCalculationsExportFilter(accountId: new AccountId('another-account-id'))));
+        self::assertFalse($this->sut->isAuthorized($owner, new AccountTripCalculationsExportFilter()));
+        self::assertFalse($this->sut->isAuthorized($owner, new \stdClass()));
     }
 
     private function sutWithCurrentAccount(AccountId $currentAccountId): AccountTripCalculationsExportationType

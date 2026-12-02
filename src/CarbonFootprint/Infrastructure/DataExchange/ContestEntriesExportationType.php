@@ -15,8 +15,8 @@ use App\CarbonFootprint\Domain\Model\ContestEntry\ContestEntryFilter;
 use App\CarbonFootprint\Domain\Model\ContestEntry\ContestEntryRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\ContestEntriesExportType;
 use App\CarbonFootprint\Infrastructure\UI\Web\Contest\ContestCountries;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\User\User;
 use App\Shared\Application\CurrentAccount\CurrentAccountIdProvider;
@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class ContestEntriesExportationType implements FilterAuthorizedExportationType
+class ContestEntriesExportationType implements ExportationType
 {
     public function __construct(
         private readonly ContestRepository $contestRepository,
@@ -137,18 +137,17 @@ class ContestEntriesExportationType implements FilterAuthorizedExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $subject = new Contest(
-            id: ContestId::generate(),
-            accountId: $this->currentAccountIdProvider->currentAccountId(),
-        );
+        if (null === $filter) {
+            $subject = new Contest(
+                id: ContestId::generate(),
+                accountId: $this->currentAccountIdProvider->currentAccountId(),
+            );
 
-        return $this->authorizer->canDoThat($subject, Action::Export, $user);
-    }
+            return $this->authorizer->canDoThat($subject, Action::Export, $user);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof ContestEntriesExportFilter || !$filter->contestId instanceof ContestId) {
             return false;
         }

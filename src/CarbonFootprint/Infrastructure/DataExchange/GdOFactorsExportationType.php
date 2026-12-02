@@ -129,7 +129,7 @@ class GdOFactorsExportationType implements ExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
         return $this->authorizer->canDoThat(
             new GdOFactor(id: GdOFactorId::generate()),

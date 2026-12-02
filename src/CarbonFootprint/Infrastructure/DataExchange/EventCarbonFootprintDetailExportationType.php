@@ -11,8 +11,8 @@ use App\CarbonFootprint\Domain\Model\EventCarbonFootprint\EventCarbonFootprint;
 use App\CarbonFootprint\Domain\Model\EventCarbonFootprint\EventCarbonFootprintId;
 use App\CarbonFootprint\Domain\Model\EventCarbonFootprint\EventCarbonFootprintRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\EventCarbonFootprintDetailExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\User;
@@ -20,7 +20,7 @@ use App\Shared\Application\CurrentRoles\CurrentRolesProvider;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 
-class EventCarbonFootprintDetailExportationType implements FilterAuthorizedExportationType
+class EventCarbonFootprintDetailExportationType implements ExportationType
 {
     private const array EXCLUDED_COLUMNS = [
         'property',
@@ -115,15 +115,14 @@ class EventCarbonFootprintDetailExportationType implements FilterAuthorizedExpor
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $currentRoles = $this->currentRolesProvider->currentRoles($user);
+        if (null === $filter) {
+            $currentRoles = $this->currentRolesProvider->currentRoles($user);
 
-        return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
-    }
+            return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         $eventCarbonFootprint = $this->eventCarbonFootprint($filter);
 
         if (null === $eventCarbonFootprint || !$eventCarbonFootprint->isCompleted()) {

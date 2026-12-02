@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Security\Infrastructure\DataExchange;
 
 use App\Security\Application\User\Export\UsersExportFilter;
+use App\Security\Application\User\UserAuthorizer;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Infrastructure\DataExchange\UsersExportationType;
@@ -15,6 +16,7 @@ use App\Tests\Unit\Security\Domain\Model\Account\AccountMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use App\Tests\Unit\Security\Infrastructure\Symfony\Security\StubAuthorizationChecker;
 use App\Tests\Unit\Shared\Application\CurrentAccount\StubCurrentAccountIdProvider;
+use App\Tests\Unit\Shared\Application\CurrentRoles\StubCurrentRolesProvider;
 use App\Tests\Unit\Shared\Infrastructure\Symfony\Translation\FakeTranslator;
 use PHPUnit\Framework\TestCase;
 
@@ -31,25 +33,25 @@ class UsersExportationTypeTest extends TestCase
 
     public function testAuthorizesTheOwnerToExportTheUsersOfTheCurrentAccount(): void
     {
-        self::assertTrue($this->sut()->isAuthorizedForFilter(
-            $this->filterForAccount('account-id'),
+        self::assertTrue($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            $this->filterForAccount('account-id'),
         ));
     }
 
     public function testDoesNotAuthorizeTheOwnerToExportTheUsersOfAnotherAccount(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            $this->filterForAccount('other-account'),
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            $this->filterForAccount('other-account'),
         ));
     }
 
     public function testDoesNotAuthorizeTheOwnerToExportTheUsersOfEveryAccount(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            new UsersExportFilter(),
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new UsersExportFilter(),
         ));
     }
 
@@ -59,19 +61,63 @@ class UsersExportationTypeTest extends TestCase
         $sut = $this->sutWithCurrentAccount(new AccountId('impersonated'));
         $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id'));
 
-        self::assertTrue($sut->isAuthorizedForFilter($this->filterForAccount('impersonated'), $owner));
-        self::assertFalse($sut->isAuthorizedForFilter($this->filterForAccount('account-id'), $owner));
+        self::assertTrue($sut->isAuthorized($owner, $this->filterForAccount('impersonated')));
+        self::assertFalse($sut->isAuthorized($owner, $this->filterForAccount('account-id')));
     }
 
     public function testAuthorizesAdminsToExportTheUsersOfAnyAccount(): void
     {
-        self::assertTrue($this->sut()->isAuthorizedForFilter(new UsersExportFilter(), UserMother::adminUser()));
-        self::assertTrue($this->sut()->isAuthorizedForFilter($this->filterForAccount('other-account'), UserMother::adminUser()));
+        self::assertTrue($this->sut()->isAuthorized(UserMother::adminUser(), new UsersExportFilter()));
+        self::assertTrue($this->sut()->isAuthorized(UserMother::adminUser(), $this->filterForAccount('other-account')));
     }
 
     public function testDoesNotAuthorizeAnotherFilterClass(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(new \stdClass(), UserMother::adminUser()));
+        self::assertFalse($this->sut()->isAuthorized(UserMother::adminUser(), new \stdClass()));
+    }
+
+    public function testAuthorizesTheOwnerToOpenTheExportOfTheCurrentAccount(): void
+    {
+        self::assertTrue($this->sut()->isAuthorized(
+            UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+        ));
+    }
+
+    public function testDoesNotAuthorizeAUserToOpenTheExport(): void
+    {
+        self::assertFalse($this->sut()->isAuthorized(
+            UserMother::fromUsernameAndRoleAndAccount('user', Role::User, new AccountId('account-id')),
+        ));
+    }
+
+    public function testAuthorizesAdminsToOpenTheExport(): void
+    {
+        self::assertTrue($this->sut()->isAuthorized(UserMother::adminUser()));
+    }
+
+    public function testDoesNotAuthorizeASuperAdminImpersonatingAnAccountToExportEveryAccount(): void
+    {
+        $sut = new UsersExportationType(
+            new InMemoryUserRepository(),
+            $this->accountRepository,
+            new UserAuthorizer(
+                new StubCurrentAccountIdProvider(new AccountId('account-id')),
+                new StubCurrentRolesProvider([Role::Owner, Role::User]),
+            ),
+            new FakeTranslator(),
+            new StubAuthorizationChecker(false),
+            new StubCurrentAccountIdProvider(new AccountId('account-id')),
+        );
+
+        self::assertFalse($sut->isAuthorized(UserMother::superAdminUser(), new UsersExportFilter()));
+    }
+
+    public function testDoesNotAuthorizeAUserToExportTheUsersOfTheirAccount(): void
+    {
+        self::assertFalse($this->sut()->isAuthorized(
+            UserMother::fromUsernameAndRoleAndAccount('user', Role::User, new AccountId('account-id')),
+            $this->filterForAccount('account-id'),
+        ));
     }
 
     public function testCreatesAFilterFixedToTheCurrentAccountWhenEveryAccountCannotBeExported(): void

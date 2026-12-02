@@ -11,8 +11,8 @@ use App\CarbonFootprint\Domain\Model\PropertyCarbonFootprint\PropertyCarbonFootp
 use App\CarbonFootprint\Domain\Model\PropertyCarbonFootprint\PropertyCarbonFootprintId;
 use App\CarbonFootprint\Domain\Model\PropertyCarbonFootprint\PropertyCarbonFootprintRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\PropertyCarbonFootprintDetailExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\User;
@@ -20,7 +20,7 @@ use App\Shared\Application\CurrentRoles\CurrentRolesProvider;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 
-class PropertyCarbonFootprintDetailExportationType implements FilterAuthorizedExportationType
+class PropertyCarbonFootprintDetailExportationType implements ExportationType
 {
     private const array EXCLUDED_COLUMNS = ['property', 'manualCo2eq'];
 
@@ -106,15 +106,14 @@ class PropertyCarbonFootprintDetailExportationType implements FilterAuthorizedEx
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $currentRoles = $this->currentRolesProvider->currentRoles($user);
+        if (null === $filter) {
+            $currentRoles = $this->currentRolesProvider->currentRoles($user);
 
-        return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
-    }
+            return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         $propertyCarbonFootprint = $this->propertyCarbonFootprint($filter);
 
         if (null === $propertyCarbonFootprint || !$propertyCarbonFootprint->isCompleted()) {

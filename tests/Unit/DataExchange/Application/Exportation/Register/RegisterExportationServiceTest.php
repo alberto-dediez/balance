@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\DataExchange\Application\Exportation\Register;
 
 use App\DataExchange\Application\Exportation\Execute\ExecuteExportationRequest;
+use App\DataExchange\Application\Exportation\ExportationAuthorizer;
 use App\DataExchange\Application\Exportation\Register\RegisterExportationRequest;
 use App\DataExchange\Application\Exportation\Register\RegisterExportationService;
 use App\DataExchange\Domain\Model\Exportation\ExportationFormat;
@@ -12,15 +13,19 @@ use App\DataExchange\Domain\Model\Exportation\ExportationRegistered;
 use App\DataExchange\Domain\Model\Exportation\ExportationStatus;
 use App\DataExchange\Domain\Model\Exportation\ExportationTypeFactory;
 use App\DataExchange\Infrastructure\Persistence\InMemory\Repository\InMemoryExportationRepository;
+use App\Security\Application\UnauthorizedActionException;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\Role;
 use App\Shared\Application\CommandBus\CommandBusDispatcher;
 use App\Shared\Application\CommandBus\DeferredCommand;
 use App\Shared\Domain\Event\DomainEventPublisher;
+use App\Tests\Unit\DataExchange\Application\Exportation\ExportationAuthorizerMother;
 use App\Tests\Unit\DataExchange\Application\Exportation\FakeExportationType;
 use App\Tests\Unit\DataExchange\Application\Exportation\FakeFilterAuthorizedExportationType;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use App\Tests\Unit\Shared\Application\CommandBus\SluttyCommandHandler;
+use App\Tests\Unit\Shared\Application\CurrentAccount\StubCurrentAccountIdProvider;
+use App\Tests\Unit\Shared\Application\CurrentRoles\StubCurrentRolesProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -44,7 +49,7 @@ class RegisterExportationServiceTest extends TestCase
         $repository = new InMemoryExportationRepository();
         $factory = new ExportationTypeFactory([new FakeExportationType()]);
 
-        $sut = new RegisterExportationService($repository, $factory, 7);
+        $sut = new RegisterExportationService($repository, $factory, ExportationAuthorizerMother::create(), 7);
 
         $user = UserMother::fromUsernameAndRoleAndAccount('admin', Role::Admin, AccountId::generate());
 
@@ -80,7 +85,7 @@ class RegisterExportationServiceTest extends TestCase
         $repository = new InMemoryExportationRepository();
         $factory = new ExportationTypeFactory([new FakeExportationType(authorized: false)]);
 
-        $sut = new RegisterExportationService($repository, $factory, 7);
+        $sut = new RegisterExportationService($repository, $factory, ExportationAuthorizerMother::create(), 7);
 
         $user = UserMother::fromUsernameAndRoleAndAccount('admin', Role::Admin, AccountId::generate());
 
@@ -99,11 +104,12 @@ class RegisterExportationServiceTest extends TestCase
     public function testRejectsAFilterTheUserCannotExport(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Export filter not allowed');
+        $this->expectExceptionMessage('Export type not allowed');
 
         $sut = new RegisterExportationService(
             new InMemoryExportationRepository(),
             new ExportationTypeFactory([new FakeFilterAuthorizedExportationType(authorizedForFilter: false)]),
+            ExportationAuthorizerMother::create(),
             7,
         );
 
@@ -119,6 +125,7 @@ class RegisterExportationServiceTest extends TestCase
         $sut = new RegisterExportationService(
             $repository,
             new ExportationTypeFactory([new FakeFilterAuthorizedExportationType(authorizedForFilter: false)]),
+            ExportationAuthorizerMother::create(),
             7,
         );
 
@@ -128,7 +135,7 @@ class RegisterExportationServiceTest extends TestCase
             $sut($this->request($user->accountId()), $user);
             self::fail('Expected the filter to be rejected');
         } catch (\RuntimeException $exception) {
-            self::assertSame('Export filter not allowed', $exception->getMessage());
+            self::assertSame('Export type not allowed', $exception->getMessage());
         }
 
         self::assertSame([], $repository->findExpired(new \DateTimeImmutable('+100 years')));
@@ -143,6 +150,7 @@ class RegisterExportationServiceTest extends TestCase
         $sut = new RegisterExportationService(
             $repository,
             new ExportationTypeFactory([new FakeFilterAuthorizedExportationType(authorizedForFilter: true)]),
+            ExportationAuthorizerMother::create(),
             7,
         );
 
@@ -157,11 +165,121 @@ class RegisterExportationServiceTest extends TestCase
         self::assertInstanceOf(DeferredCommand::class, $commands[0]['command']);
     }
 
+    public function testAUserOfTheCurrentAccountRegistersWhenTheTypeAuthorizesIt(): void
+    {
+        $accountId = AccountId::generate();
+        $repository = new InMemoryExportationRepository();
+
+        $sut = new RegisterExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType()]),
+            ExportationAuthorizerMother::withCurrentAccount($accountId),
+            7,
+        );
+
+        $user = UserMother::fromUsernameAndRoleAndAccount('user', Role::User, $accountId);
+
+        $response = $sut($this->request($accountId), $user);
+
+        self::assertNotNull($repository->find($response->exportationId));
+    }
+
+    public function testAUserCannotRegisterAnExportationForAnotherAccount(): void
+    {
+        $accountId = AccountId::generate();
+        $repository = new InMemoryExportationRepository();
+
+        $sut = new RegisterExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType()]),
+            ExportationAuthorizerMother::withCurrentAccount($accountId),
+            7,
+        );
+
+        $user = UserMother::fromUsernameAndRoleAndAccount('user', Role::User, $accountId);
+
+        try {
+            $sut($this->request(AccountId::generate()), $user);
+            self::fail('Expected the registration to be denied');
+        } catch (UnauthorizedActionException) {
+        }
+
+        self::assertSame([], $repository->findExpired(new \DateTimeImmutable('+100 years')));
+        self::assertSame([], $this->spyCommandBus->commands());
+    }
+
+    public function testAnOwnerCannotRegisterAnExportationForAnotherAccount(): void
+    {
+        $accountId = AccountId::generate();
+        $repository = new InMemoryExportationRepository();
+
+        $sut = new RegisterExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType()]),
+            ExportationAuthorizerMother::withCurrentAccount($accountId),
+            7,
+        );
+
+        $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $accountId);
+
+        try {
+            $sut($this->request(AccountId::generate()), $owner);
+            self::fail('Expected the registration to be denied');
+        } catch (UnauthorizedActionException) {
+        }
+
+        self::assertSame([], $repository->findExpired(new \DateTimeImmutable('+100 years')));
+    }
+
+    public function testAnAdminImpersonatingAnAccountRegistersAnExportation(): void
+    {
+        $accountId = AccountId::generate();
+        $repository = new InMemoryExportationRepository();
+
+        $sut = new RegisterExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType()]),
+            new ExportationAuthorizer(
+                new StubCurrentAccountIdProvider($accountId),
+                new StubCurrentRolesProvider([Role::Owner, Role::User]),
+            ),
+            7,
+        );
+
+        $response = $sut($this->request($accountId), UserMother::adminUser());
+
+        self::assertNotNull($repository->find($response->exportationId));
+    }
+
+    public function testTheExportationIsRegisteredByTheUserAndForTheAccountOfTheRequest(): void
+    {
+        $accountId = AccountId::generate();
+        $repository = new InMemoryExportationRepository();
+
+        $sut = new RegisterExportationService(
+            $repository,
+            new ExportationTypeFactory([new FakeExportationType()]),
+            ExportationAuthorizerMother::withCurrentAccount($accountId),
+            7,
+        );
+
+        $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $accountId);
+
+        $response = $sut($this->request($accountId), $owner);
+
+        $persisted = $repository->find($response->exportationId);
+
+        self::assertNotNull($persisted);
+        self::assertEquals($owner->id(), $persisted->registeredBy());
+        self::assertEquals($accountId, $persisted->accountId());
+    }
+
     public function testIsHandled(): void
     {
         $sut = new RegisterExportationService(
             new InMemoryExportationRepository(),
             new ExportationTypeFactory([new FakeExportationType()]),
+            ExportationAuthorizerMother::create(),
             7,
         );
 

@@ -11,8 +11,8 @@ use App\CarbonFootprint\Domain\Model\CompanyCarbonFootprint\CompanyCarbonFootpri
 use App\CarbonFootprint\Domain\Model\CompanyCarbonFootprint\CompanyCarbonFootprintId;
 use App\CarbonFootprint\Domain\Model\CompanyCarbonFootprint\CompanyCarbonFootprintRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\CompanyCarbonFootprintDetailExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\User;
@@ -20,7 +20,7 @@ use App\Shared\Application\CurrentRoles\CurrentRolesProvider;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 
-class CompanyCarbonFootprintDetailExportationType implements FilterAuthorizedExportationType
+class CompanyCarbonFootprintDetailExportationType implements ExportationType
 {
     public function __construct(
         private readonly CompanyCarbonFootprintRepository $companyCarbonFootprintRepository,
@@ -104,15 +104,14 @@ class CompanyCarbonFootprintDetailExportationType implements FilterAuthorizedExp
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $currentRoles = $this->currentRolesProvider->currentRoles($user);
+        if (null === $filter) {
+            $currentRoles = $this->currentRolesProvider->currentRoles($user);
 
-        return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
-    }
+            return null === $currentRoles ? $user->hasRole(Role::Owner) : in_array(Role::Owner, $currentRoles, true);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         $companyCarbonFootprint = $this->companyCarbonFootprint($filter);
 
         if (null === $companyCarbonFootprint || !$companyCarbonFootprint->isCompleted()) {

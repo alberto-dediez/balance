@@ -12,8 +12,8 @@ use App\CarbonFootprint\Domain\Model\AttendeeSurvey\AttendeeSurveyRepository;
 use App\CarbonFootprint\Domain\Model\AttendeeSurveyResponse\AttendeeSurveyResponse;
 use App\CarbonFootprint\Domain\Model\AttendeeSurveyResponse\AttendeeSurveyResponseRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\AdminEventAttendeeSurveysExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\EventOperations\Application\Event\EventAuthorizer;
 use App\EventOperations\Domain\Model\Event\Event;
 use App\EventOperations\Domain\Model\Event\EventId;
@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class EventAttendeeSurveysExportationType implements FilterAuthorizedExportationType
+class EventAttendeeSurveysExportationType implements ExportationType
 {
     public function __construct(
         private readonly AttendeeSurveyResponseRepository $attendeeSurveyResponseRepository,
@@ -189,18 +189,17 @@ class EventAttendeeSurveysExportationType implements FilterAuthorizedExportation
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $subject = new Event(
-            id: EventId::generate(),
-            accountId: $this->currentAccountIdProvider->currentAccountId(),
-        );
+        if (null === $filter) {
+            $subject = new Event(
+                id: EventId::generate(),
+                accountId: $this->currentAccountIdProvider->currentAccountId(),
+            );
 
-        return $this->authorizer->canDoThat($subject, Action::Export, $user);
-    }
+            return $this->authorizer->canDoThat($subject, Action::Export, $user);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof EventAttendeeSurveysExportFilter || !$filter->eventId instanceof EventId) {
             return false;
         }

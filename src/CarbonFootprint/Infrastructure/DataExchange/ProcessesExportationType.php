@@ -125,7 +125,7 @@ class ProcessesExportationType implements ExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
         return $this->authorizer->canDoThat(
             new Process(id: ProcessId::generate()),

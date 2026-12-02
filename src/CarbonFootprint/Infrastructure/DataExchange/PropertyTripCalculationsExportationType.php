@@ -13,8 +13,8 @@ use App\CarbonFootprint\Domain\Model\TripCalculation\TripCalculationFilter;
 use App\CarbonFootprint\Domain\Model\TripCalculation\TripCalculationRepository;
 use App\CarbonFootprint\Domain\Model\TripCalculationLink\TripCalculationLinkRepository;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\AdminPropertyTripCalculationsExportType;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Property\Application\Property\PropertyAuthorizer;
 use App\Property\Domain\Model\Property\Property;
 use App\Property\Domain\Model\Property\PropertyId;
@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class PropertyTripCalculationsExportationType implements FilterAuthorizedExportationType
+class PropertyTripCalculationsExportationType implements ExportationType
 {
     public function __construct(
         private readonly TripCalculationRepository $tripCalculationRepository,
@@ -174,18 +174,17 @@ class PropertyTripCalculationsExportationType implements FilterAuthorizedExporta
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $subject = new Property(
-            id: PropertyId::generate(),
-            accountId: $this->currentAccountIdProvider->currentAccountId(),
-        );
+        if (null === $filter) {
+            $subject = new Property(
+                id: PropertyId::generate(),
+                accountId: $this->currentAccountIdProvider->currentAccountId(),
+            );
 
-        return $this->authorizer->canDoThat($subject, Action::Export, $user);
-    }
+            return $this->authorizer->canDoThat($subject, Action::Export, $user);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof PropertyTripCalculationsExportFilter || !$filter->propertyId instanceof PropertyId) {
             return false;
         }

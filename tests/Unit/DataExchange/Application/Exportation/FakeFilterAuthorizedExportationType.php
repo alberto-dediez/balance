@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\DataExchange\Application\Exportation;
 
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Domain\Model\User\User;
 
-class FakeFilterAuthorizedExportationType extends FakeExportationType implements FilterAuthorizedExportationType
+class FakeFilterAuthorizedExportationType extends FakeExportationType
 {
     public function __construct(
         private readonly bool $authorizedForFilter = true,
@@ -17,8 +16,8 @@ class FakeFilterAuthorizedExportationType extends FakeExportationType implements
         parent::__construct(authorized: $authorized, code: $code);
     }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        return $this->authorizedForFilter;
+        return null === $filter ? parent::isAuthorized($user) : $this->authorizedForFilter;
     }
 }

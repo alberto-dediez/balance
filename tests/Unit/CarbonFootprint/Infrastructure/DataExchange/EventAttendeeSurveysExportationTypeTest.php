@@ -274,9 +274,9 @@ class EventAttendeeSurveysExportationTypeTest extends TestCase
         $eventId = EventId::generate();
         $this->eventRepository->add(EventMother::fromNameAndAccountAndId('Congreso', 'account-id', (string) $eventId));
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: $eventId),
+        self::assertTrue($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new EventAttendeeSurveysExportFilter(eventId: $eventId),
         ));
     }
 
@@ -285,9 +285,9 @@ class EventAttendeeSurveysExportationTypeTest extends TestCase
         $eventId = EventId::generate();
         $this->eventRepository->add(EventMother::fromNameAndAccountAndId('Congreso', 'other-account', (string) $eventId));
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: $eventId),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new EventAttendeeSurveysExportFilter(eventId: $eventId),
         ));
     }
 
@@ -302,30 +302,30 @@ class EventAttendeeSurveysExportationTypeTest extends TestCase
         $ownEventId = EventId::generate();
         $this->eventRepository->add(EventMother::fromNameAndAccountAndId('Jornada', 'account-id', (string) $ownEventId));
 
-        self::assertTrue($sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: $impersonatedEventId),
+        self::assertTrue($sut->isAuthorized(
             $owner,
+            new EventAttendeeSurveysExportFilter(eventId: $impersonatedEventId),
         ));
 
-        self::assertFalse($sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: $ownEventId),
+        self::assertFalse($sut->isAuthorized(
             $owner,
+            new EventAttendeeSurveysExportFilter(eventId: $ownEventId),
         ));
     }
 
     public function testDoesNotAuthorizeAFilterWithoutEvent(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new EventAttendeeSurveysExportFilter(),
         ));
     }
 
     public function testDoesNotAuthorizeAnUnknownEvent(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: EventId::generate()),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new EventAttendeeSurveysExportFilter(eventId: EventId::generate()),
         ));
     }
 
@@ -334,17 +334,17 @@ class EventAttendeeSurveysExportationTypeTest extends TestCase
         $eventId = EventId::generate();
         $this->eventRepository->add(EventMother::fromNameAndAccountAndId('Congreso', 'account-id', (string) $eventId));
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new EventAttendeeSurveysExportFilter(eventId: $eventId),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::adminUser(),
+            new EventAttendeeSurveysExportFilter(eventId: $eventId),
         ));
     }
 
     public function testDoesNotAuthorizeAnotherFilterClass(): void
     {
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new \stdClass(),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new \stdClass(),
         ));
     }
 

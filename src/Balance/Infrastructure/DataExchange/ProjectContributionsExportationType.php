@@ -14,8 +14,8 @@ use App\Balance\Domain\Model\ProjectContribution\ProjectContributionRepository;
 use App\Balance\Domain\Model\ProjectContribution\ProjectContributionStatus;
 use App\Balance\Infrastructure\Symfony\Form\ProjectContributionsExportType;
 use App\Balance\Infrastructure\Symfony\Twig\ProjectExtension;
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Property\Domain\Model\Property\PropertyId;
 use App\Security\Application\Account\DistributorPolicy;
 use App\Security\Application\Action;
@@ -27,7 +27,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class ProjectContributionsExportationType implements FilterAuthorizedExportationType
+class ProjectContributionsExportationType implements ExportationType
 {
     /** @var array<string, string> */
     private array $accountNames = [];
@@ -173,18 +173,17 @@ class ProjectContributionsExportationType implements FilterAuthorizedExportation
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $subject = new ProjectContribution(
-            id: ProjectContributionId::generate(),
-            accountId: $this->currentAccountIdProvider?->currentAccountId() ?? $user->accountId(),
-        );
+        if (null === $filter) {
+            $subject = new ProjectContribution(
+                id: ProjectContributionId::generate(),
+                accountId: $this->currentAccountIdProvider?->currentAccountId() ?? $user->accountId(),
+            );
 
-        return $this->authorizer->canDoThat($subject, Action::Export, $user);
-    }
+            return $this->authorizer->canDoThat($subject, Action::Export, $user);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof ProjectContributionsExportFilter) {
             return false;
         }

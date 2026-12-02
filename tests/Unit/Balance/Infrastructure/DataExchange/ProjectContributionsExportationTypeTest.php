@@ -188,27 +188,34 @@ class ProjectContributionsExportationTypeTest extends TestCase
         self::assertNull($filter->viewerAccountId);
     }
 
+    public function testAuthorizesTheOwnerToOpenTheExport(): void
+    {
+        self::assertTrue($this->sut()->isAuthorized(
+            UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $this->account->id()),
+        ));
+    }
+
     public function testAuthorizesTheOwnerToExportTheContributionsOfTheCurrentAccount(): void
     {
-        self::assertTrue($this->sut()->isAuthorizedForFilter(
-            $this->ownerFilter($this->account->id()),
+        self::assertTrue($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $this->account->id()),
+            $this->ownerFilter($this->account->id()),
         ));
     }
 
     public function testDoesNotAuthorizeAUserWithoutOwnerRole(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            $this->ownerFilter($this->account->id()),
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('user', Role::User, $this->account->id()),
+            $this->ownerFilter($this->account->id()),
         ));
     }
 
     public function testDoesNotAuthorizeTheOwnerToExportAnotherAccount(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            $this->ownerFilter($this->otherAccount->id()),
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $this->account->id()),
+            $this->ownerFilter($this->otherAccount->id()),
         ));
     }
 
@@ -217,28 +224,28 @@ class ProjectContributionsExportationTypeTest extends TestCase
         $filter = $this->ownerFilter($this->account->id());
         $filter->accountId = $this->otherAccount->id();
 
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            $filter,
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $this->account->id()),
+            $filter,
         ));
     }
 
     public function testDoesNotAuthorizeTheOwnerToExportEveryAccount(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(
-            new ProjectContributionsExportFilter(),
+        self::assertFalse($this->sut()->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $this->account->id()),
+            new ProjectContributionsExportFilter(),
         ));
     }
 
     public function testAuthorizesAdminsToExportEveryAccount(): void
     {
-        self::assertTrue($this->sut()->isAuthorizedForFilter(new ProjectContributionsExportFilter(), UserMother::adminUser()));
+        self::assertTrue($this->sut()->isAuthorized(UserMother::adminUser(), new ProjectContributionsExportFilter()));
     }
 
     public function testDoesNotAuthorizeAnotherFilterClass(): void
     {
-        self::assertFalse($this->sut()->isAuthorizedForFilter(new \stdClass(), UserMother::adminUser()));
+        self::assertFalse($this->sut()->isAuthorized(UserMother::adminUser(), new \stdClass()));
     }
 
     private function ownerFilter(AccountId $accountId): ProjectContributionsExportFilter

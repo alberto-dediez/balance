@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\DataExchange\Application\Exportation\Register;
 
 use App\DataExchange\Application\Exportation\Execute\ExecuteExportationRequest;
+use App\DataExchange\Application\Exportation\ExportationAuthorizer;
 use App\DataExchange\Domain\Model\Exportation\Exportation;
 use App\DataExchange\Domain\Model\Exportation\ExportationId;
 use App\DataExchange\Domain\Model\Exportation\ExportationRepository;
 use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportationTypeFactory;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
+use App\Security\Application\Action;
 use App\Security\Domain\Model\User\User;
 use App\Shared\Application\CommandBus\Command;
 use App\Shared\Application\CommandBus\CommandBusDispatcher;
@@ -28,6 +29,7 @@ class RegisterExportationService implements CommandHandler
     public function __construct(
         private readonly ExportationRepository $exportationRepository,
         private readonly ExportationTypeFactory $exportationTypeFactory,
+        private readonly ExportationAuthorizer $authorizer,
         private readonly int $validForDays = 7,
     ) {}
 
@@ -39,16 +41,13 @@ class RegisterExportationService implements CommandHandler
             throw new \RuntimeException('Export type not found');
         }
 
-        if (false === $exportationType->isAuthorized($user)) {
+        if (false === $exportationType->isAuthorized($user, $request->filter)) {
             throw new \RuntimeException('Export type not allowed');
         }
 
-        if ($exportationType instanceof FilterAuthorizedExportationType
-            && false === $exportationType->isAuthorizedForFilter($request->filter, $user)) {
-            throw new \RuntimeException('Export filter not allowed');
-        }
+        $exportation = new Exportation(id: ExportationId::generate(), accountId: $request->accountId);
 
-        $exportation = new Exportation(id: ExportationId::generate());
+        $this->authorizer->denyUnlessCanDoThat($exportation, Action::Register, $user);
 
         $now = new \DateTimeImmutable('NOW');
 

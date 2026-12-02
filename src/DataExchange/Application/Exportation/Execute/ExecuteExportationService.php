@@ -10,7 +10,6 @@ use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportationTypeFactory;
 use App\DataExchange\Domain\Model\Exportation\ExportStorage;
 use App\DataExchange\Domain\Model\Exportation\ExportWriter;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Domain\Model\User\User;
 use App\Shared\Application\CommandBus\Command;
 use App\Shared\Application\CommandBus\CommandHandler;
@@ -88,8 +87,7 @@ class ExecuteExportationService implements CommandHandler
 
         $filter = $exportationType->hydrateFilter($exportation->filterCriteria());
 
-        if ($exportationType instanceof FilterAuthorizedExportationType
-            && false === $exportationType->isAuthorizedForFilter($filter, $user)) {
+        if (false === $exportationType->isAuthorized($user, $filter)) {
             throw new \RuntimeException('Export filter not allowed');
         }
 

@@ -130,7 +130,7 @@ class OvernightStaysExportationType implements ExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
         return $this->authorizer->canDoThat(
             new OvernightStay(id: OvernightStayId::generate()),

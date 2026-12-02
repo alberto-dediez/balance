@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security\Infrastructure\DataExchange;
 
+use App\DataExchange\Domain\Model\Exportation\ExportationType;
 use App\DataExchange\Domain\Model\Exportation\ExportColumnDefinition;
-use App\DataExchange\Domain\Model\Exportation\FilterAuthorizedExportationType;
 use App\Security\Application\Action;
 use App\Security\Application\User\Export\UsersExportFilter;
 use App\Security\Application\User\UserAuthorizer;
@@ -22,7 +22,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class UsersExportationType implements FilterAuthorizedExportationType
+class UsersExportationType implements ExportationType
 {
     public function __construct(
         private readonly UserRepository $userRepository,
@@ -145,18 +145,17 @@ class UsersExportationType implements FilterAuthorizedExportationType
         }
     }
 
-    public function isAuthorized(User $user): bool
+    public function isAuthorized(User $user, ?object $filter = null): bool
     {
-        $subject = new User(
-            id: UserId::generate(),
-            accountId: $this->currentAccountIdProvider?->currentAccountId() ?? $user->accountId(),
-        );
+        if (null === $filter) {
+            $subject = new User(
+                id: UserId::generate(),
+                accountId: $this->currentAccountIdProvider?->currentAccountId() ?? $user->accountId(),
+            );
 
-        return $this->authorizer->canDoThat($subject, Action::Export, $user);
-    }
+            return $this->authorizer->canDoThat($subject, Action::Export, $user);
+        }
 
-    public function isAuthorizedForFilter(object $filter, User $user): bool
-    {
         if (!$filter instanceof UsersExportFilter) {
             return false;
         }

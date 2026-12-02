@@ -166,9 +166,9 @@ class CompanyCarbonFootprintDetailExportationTypeTest extends TestCase
     {
         $footprint = $this->completedFootprint('account-id');
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(
-            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
+        self::assertTrue($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
         ));
     }
 
@@ -176,9 +176,9 @@ class CompanyCarbonFootprintDetailExportationTypeTest extends TestCase
     {
         $footprint = $this->completedFootprint('other-account');
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
         ));
     }
 
@@ -187,9 +187,9 @@ class CompanyCarbonFootprintDetailExportationTypeTest extends TestCase
         $footprint = CompanyCarbonFootprintMother::withEmployeesAnswered('C-1', (string) CompanyCarbonFootprintId::generate());
         $this->companyCarbonFootprintRepository->add($footprint);
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(
-            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
+        self::assertFalse($this->sut->isAuthorized(
             UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id')),
+            new CompanyCarbonFootprintDetailExportFilter($footprint->id()),
         ));
     }
 
@@ -197,9 +197,9 @@ class CompanyCarbonFootprintDetailExportationTypeTest extends TestCase
     {
         $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, new AccountId('account-id'));
 
-        self::assertFalse($this->sut->isAuthorizedForFilter(new \stdClass(), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new CompanyCarbonFootprintDetailExportFilter(), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new CompanyCarbonFootprintDetailExportFilter(CompanyCarbonFootprintId::generate()), $owner));
+        self::assertFalse($this->sut->isAuthorized($owner, new \stdClass()));
+        self::assertFalse($this->sut->isAuthorized($owner, new CompanyCarbonFootprintDetailExportFilter()));
+        self::assertFalse($this->sut->isAuthorized($owner, new CompanyCarbonFootprintDetailExportFilter(CompanyCarbonFootprintId::generate())));
     }
 
     private function completedFootprint(string $accountId): CompanyCarbonFootprint

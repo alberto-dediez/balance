@@ -286,16 +286,16 @@ class PropertiesExportationTypeTest extends TestCase
     {
         $owner = $this->owner('hotel');
 
-        self::assertTrue($this->sut->isAuthorizedForFilter(new PropertiesExportFilter(accountId: new AccountId('hotel')), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new PropertiesExportFilter(accountId: new AccountId('other')), $owner));
-        self::assertFalse($this->sut->isAuthorizedForFilter(new PropertiesExportFilter(), $owner));
+        self::assertTrue($this->sut->isAuthorized($owner, new PropertiesExportFilter(accountId: new AccountId('hotel'))));
+        self::assertFalse($this->sut->isAuthorized($owner, new PropertiesExportFilter(accountId: new AccountId('other'))));
+        self::assertFalse($this->sut->isAuthorized($owner, new PropertiesExportFilter()));
     }
 
     public function testAuthorizesAdminsForAnyAccount(): void
     {
-        self::assertTrue($this->sut->isAuthorizedForFilter(
-            new PropertiesExportFilter(accountId: new AccountId('other')),
+        self::assertTrue($this->sut->isAuthorized(
             UserMother::adminUser(),
+            new PropertiesExportFilter(accountId: new AccountId('other')),
         ));
     }
 
