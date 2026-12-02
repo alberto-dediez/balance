@@ -20,3 +20,17 @@ Feature:
     Then the response status should be 200
     Then I see a text "Se ha establecido la nueva contraseña"
     
+
+  Scenario: Recovering the password of the same user is limited without revealing it
+    Given user "forgot@dediez.software" with id "123" exists
+    When I go to "/es/recover-password"
+    When I submit a form with "username:forgot@dediez.software" and button "Recuperar contraseña"
+    When I go to "/es/recover-password"
+    When I submit a form with "username:forgot@dediez.software" and button "Recuperar contraseña"
+    When I go to "/es/recover-password"
+    When I submit a form with "username:forgot@dediez.software" and button "Recuperar contraseña"
+    When I go to "/es/recover-password"
+    When I submit a form with "username:forgot@dediez.software" and button "Recuperar contraseña"
+    Then the response status should be 200
+    Then I see a text "Gracias"
+    Then 3 emails with subject "Instrucciones para recuperar contraseña" were sent to "forgot@dediez.software"

@@ -200,6 +200,11 @@ final class AcceptanceClient
         $this->server['HTTP_AUTHORIZATION'] = sprintf('Bearer %s', $token);
     }
 
+    public function clearBearerToken(): void
+    {
+        unset($this->server['HTTP_AUTHORIZATION']);
+    }
+
     public function resolveAdminPrefix(bool $enabled): void
     {
         $this->resolveAdminPrefix = $enabled;

@@ -14,7 +14,16 @@ final class ExportationAuthorizer extends AbstractAuthorizer
 {
     protected function canRegister(mixed $subject, User $user): bool
     {
-        return $this->haveAccess($subject, $user);
+        /* @var Exportation $subject */
+        if ($this->userHasRole($user, Role::Admin) || $this->userHasRole($user, Role::SuperAdmin)) {
+            return true;
+        }
+
+        $currentAccountId = $this->currentAccountId($user);
+
+        return $currentAccountId instanceof AccountId
+            && null !== $subject->accountId()
+            && $subject->accountId()->equals($currentAccountId);
     }
 
     protected function canView(mixed $subject, User $user): bool

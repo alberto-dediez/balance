@@ -10,9 +10,13 @@ use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\DocumentSigned;
 use App\Security\Domain\Model\SignatureRequest\PdfSigner;
+use App\Security\Domain\Model\SignatureRequest\SignatureAlreadySignedException;
 use App\Security\Domain\Model\SignatureRequest\SignatureFileStorage;
+use App\Security\Domain\Model\SignatureRequest\SignatureProof;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequest;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestId;
+use App\Security\Domain\Model\SignatureRequest\SignatureRequestNotPendingException;
+use App\Security\Domain\Model\SignatureRequest\SignatureRequestRepository;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestStatus;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
 use App\Security\Domain\Model\SignatureRequest\VerificationResult;
@@ -57,7 +61,7 @@ class SignDocumentServiceTest extends TestCase
                 return 'test-hmac-proof';
             }
 
-            public function verify(string $signedPdfPath, \App\Security\Domain\Model\SignatureRequest\SignatureProof $proof): VerificationResult
+            public function verify(string $signedPdfPath, SignatureProof $proof): VerificationResult
             {
                 return new VerificationResult(valid: true);
             }
@@ -147,5 +151,56 @@ class SignDocumentServiceTest extends TestCase
         } finally {
             @unlink($tmpPdf);
         }
+    }
+
+    public function testDoesNotRewriteTheSignedDocumentOfASignedRequest(): void
+    {
+        $this->expectException(SignatureAlreadySignedException::class);
+
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::from(id: (string) SignatureRequestId::generate());
+        $signatureRequest->sign(
+            SignatureProof::create(
+                signedAt: new \DateTimeImmutable('NOW'),
+                documentHashAtSigning: hash('sha256', 'test-document-content'),
+                signedDocumentSha256: hash('sha256', 'signed'),
+                driver: 'test',
+                proofPayload: 'proof',
+            ),
+            new DocumentReference(sha256: hash('sha256', 'signed'), size: 6, filename: 'signed.pdf', path: '/tmp/signed.pdf'),
+        );
+        $token = $signatureRequest->token();
+        $repository->add($signatureRequest);
+
+        $this->sutWithoutSigning($repository)(new SignDocumentRequest(tokenPlainValue: $token->plainValue()));
+    }
+
+    public function testDoesNotSignAnExpiredRequest(): void
+    {
+        $this->expectException(SignatureRequestNotPendingException::class);
+
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::from(id: (string) SignatureRequestId::generate());
+        $signatureRequest->expire();
+        $token = $signatureRequest->token();
+        $repository->add($signatureRequest);
+
+        $this->sutWithoutSigning($repository)(new SignDocumentRequest(tokenPlainValue: $token->plainValue()));
+    }
+
+    private function sutWithoutSigning(SignatureRequestRepository $repository): SignDocumentService
+    {
+        $pdfSigner = $this->createMock(PdfSigner::class);
+        $pdfSigner->expects($this->never())->method('sign');
+
+        $fileStorage = $this->createMock(SignatureFileStorage::class);
+        $fileStorage->expects($this->never())->method('getSignedDocumentPath');
+
+        return new SignDocumentService(
+            repository: $repository,
+            pdfSigner: $pdfSigner,
+            fileStorage: $fileStorage,
+            appSecret: 'test-app-secret',
+        );
     }
 }

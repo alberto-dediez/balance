@@ -18,3 +18,13 @@ Feature:
         When I go to "/es/sign/signed-token-xyz"
         Then the response status should be 200
         Then I see a text "ya ha sido firmado"
+
+    Scenario: Submitting again the signature of a signed request does not rewrite the signed document
+        Given account "MyCompany" with id "mycompany" exists
+        Given signature request with id "hhh-888" and account "mycompany" and token "resign-token-hhh" exists
+        When I go to "/es/sign/resign-token-hhh"
+        Then I see a form
+        Given signature request "hhh-888" is signed
+        When I press "Firmar documento"
+        Then I am redirected to "/es/sign/resign-token-hhh"
+        Then the signed document of signature request "hhh-888" is unchanged

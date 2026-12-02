@@ -7,8 +7,10 @@ namespace App\Security\Application\SignatureRequest\Sign;
 use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\PdfSigner;
+use App\Security\Domain\Model\SignatureRequest\SignatureAlreadySignedException;
 use App\Security\Domain\Model\SignatureRequest\SignatureFileStorage;
 use App\Security\Domain\Model\SignatureRequest\SignatureProof;
+use App\Security\Domain\Model\SignatureRequest\SignatureRequestNotPendingException;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestRepository;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
 use App\Security\Domain\Model\SignatureRequest\Token;
@@ -34,6 +36,14 @@ class SignDocumentService
 
         if ($signatureRequest->expiresAt() < new \DateTimeImmutable('NOW')) {
             throw new SignatureTokenInvalidException();
+        }
+
+        if ($signatureRequest->isSigned()) {
+            throw new SignatureAlreadySignedException($signatureRequest->id());
+        }
+
+        if ($signatureRequest->isExpired()) {
+            throw new SignatureRequestNotPendingException($signatureRequest->id());
         }
 
         $destinationPath = $this->fileStorage->getSignedDocumentPath($signatureRequest->id());

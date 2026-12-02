@@ -7,6 +7,8 @@ namespace App\DataExchange\Infrastructure\Persistence\Writer;
 use App\DataExchange\Domain\Model\Exportation\ExportationFormat;
 use App\DataExchange\Domain\Model\Exportation\ExportWriter;
 use App\DataExchange\Domain\Model\Exportation\NotExportedException;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\AbstractWriter;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
@@ -14,7 +16,11 @@ use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 
 class SpreadsheetWriter implements ExportWriter
 {
+    private const array FORMULA_PREFIXES = ['=', '+', '-', '@', "\t", "\r"];
+
     private ?AbstractWriter $writer = null;
+
+    private ?ExportationFormat $format = null;
 
     public function open(string $path, ExportationFormat $format): void
     {
@@ -26,6 +32,7 @@ class SpreadsheetWriter implements ExportWriter
         $writer->openToFile($path);
 
         $this->writer = $writer;
+        $this->format = $format;
     }
 
     public function writeRow(array $cells): void
@@ -34,12 +41,30 @@ class SpreadsheetWriter implements ExportWriter
             throw new NotExportedException('Writer has not been opened');
         }
 
-        $this->writer->addRow(Row::fromValues(array_values($cells)));
+        $row = [];
+
+        foreach (array_values($cells) as $value) {
+            $row[] = $this->cell($value);
+        }
+
+        $this->writer->addRow(new Row($row));
+    }
+
+    private function cell(bool|float|int|string|null $value): Cell
+    {
+        if (!is_string($value) || '' === $value || !in_array($value[0], self::FORMULA_PREFIXES, true)) {
+            return Cell::fromValue($value);
+        }
+
+        return ExportationFormat::Csv === $this->format
+            ? new StringCell("'" . $value, null)
+            : new StringCell($value, null);
     }
 
     public function close(): void
     {
         $this->writer?->close();
         $this->writer = null;
+        $this->format = null;
     }
 }

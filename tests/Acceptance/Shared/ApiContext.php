@@ -116,10 +116,28 @@ final readonly class ApiContext implements Context
         $this->client->setBearerToken($token);
     }
 
+    #[When('I stop sending the bearer token')]
+    public function iStopSendingTheBearerToken(): void
+    {
+        $this->client->clearBearerToken();
+    }
+
     #[When('I send a :method request to :path')]
     public function iSendARequestTo(string $method, string $path): void
     {
         $this->client->request($method, $path);
+    }
+
+    #[When('I send a :method request to :path handled by the firewall')]
+    public function iSendARequestToHandledByTheFirewall(string $method, string $path): void
+    {
+        $this->client->catchExceptions(true);
+
+        try {
+            $this->client->request($method, $path);
+        } finally {
+            $this->client->catchExceptions(false);
+        }
     }
 
     #[When('I send a :method request to :path with body:')]
@@ -186,6 +204,22 @@ final readonly class ApiContext implements Context
         $actual = $this->client->getResponse()->headers->get($header);
 
         Assert::assertEquals($value, $actual);
+    }
+
+    #[Then('the response header :header should contain :value')]
+    public function theResponseHeaderShouldContain(string $header, string $value): void
+    {
+        Assert::assertStringContainsString($value, (string) $this->client->getResponse()->headers->get($header));
+    }
+
+    #[Then('the response should not set a session cookie')]
+    public function theResponseShouldNotSetASessionCookie(): void
+    {
+        $sessionName = $this->client->getContainer()->get('session.factory')->createSession()->getName();
+
+        foreach ($this->client->getResponse()->headers->getCookies() as $cookie) {
+            Assert::assertNotSame($sessionName, $cookie->getName(), 'The response sets a session cookie.');
+        }
     }
 
     #[Then('the response header :header should exist')]

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\DataExchange\Application\Exportation;
 
+use App\DataExchange\Domain\Model\Exportation\Exportation;
+use App\DataExchange\Domain\Model\Exportation\ExportationId;
 use App\Security\Application\Action;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\Role;
@@ -100,6 +102,60 @@ class ExportationAuthorizerTest extends TestCase
         $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $accountId);
 
         $this->assertTrue($sut->canDoThat($exportation, Action::View, $owner));
+    }
+
+    public function testAdminsCanRegisterExportationsOfAnyAccount(): void
+    {
+        $sut = ExportationAuthorizerMother::withCurrentAccount(AccountId::generate());
+
+        $exportation = new Exportation(id: ExportationId::generate(), accountId: AccountId::generate());
+
+        $admin = UserMother::fromUsernameAndRoleAndAccount('admin', Role::Admin, AccountId::generate());
+        $superAdmin = UserMother::fromUsernameAndRoleAndAccount('superadmin', Role::SuperAdmin, AccountId::generate());
+
+        $this->assertTrue($sut->canDoThat($exportation, Action::Register, $admin));
+        $this->assertTrue($sut->canDoThat($exportation, Action::Register, $superAdmin));
+    }
+
+    public function testOwnersAndUsersCanRegisterExportationsOfTheCurrentAccount(): void
+    {
+        $accountId = AccountId::generate();
+
+        $sut = ExportationAuthorizerMother::withCurrentAccount($accountId);
+
+        $exportation = new Exportation(id: ExportationId::generate(), accountId: $accountId);
+
+        $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $accountId);
+        $user = UserMother::fromUsernameAndRoleAndAccount('user', Role::User, $accountId);
+
+        $this->assertTrue($sut->canDoThat($exportation, Action::Register, $owner));
+        $this->assertTrue($sut->canDoThat($exportation, Action::Register, $user));
+    }
+
+    public function testOwnersAndUsersCannotRegisterExportationsOfAnotherAccount(): void
+    {
+        $accountId = AccountId::generate();
+
+        $sut = ExportationAuthorizerMother::withCurrentAccount($accountId);
+
+        $exportation = new Exportation(id: ExportationId::generate(), accountId: AccountId::generate());
+
+        $owner = UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $accountId);
+        $user = UserMother::fromUsernameAndRoleAndAccount('user', Role::User, $accountId);
+
+        $this->assertFalse($sut->canDoThat($exportation, Action::Register, $owner));
+        $this->assertFalse($sut->canDoThat($exportation, Action::Register, $user));
+    }
+
+    public function testUsersWithoutAccountCannotRegisterExportationsWithoutAccount(): void
+    {
+        $sut = ExportationAuthorizerMother::withCurrentAccount(null);
+
+        $exportation = new Exportation(id: ExportationId::generate());
+
+        $user = UserMother::fromUsernameAndRole('user', Role::User);
+
+        $this->assertFalse($sut->canDoThat($exportation, Action::Register, $user));
     }
 
     public function testItOnlySupportsExportations(): void

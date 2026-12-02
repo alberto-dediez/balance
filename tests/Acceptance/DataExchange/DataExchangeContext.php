@@ -19,6 +19,8 @@ use App\Tests\Acceptance\Shared\AcceptanceClient;
 use App\Tests\Unit\DataExchange\Domain\Model\Importation\ImportationMother;
 use Behat\Behat\Context\Context;
 use Behat\Step\Given;
+use Behat\Step\Then;
+use PHPUnit\Framework\Assert;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 final readonly class DataExchangeContext implements Context
@@ -112,6 +114,12 @@ final readonly class DataExchangeContext implements Context
     public function anExpiredExportationExists(string $id, string $type, string $accountId): void
     {
         $this->persistCompletedExportation($id, $type, $accountId, new \DateTimeImmutable('-1 day'));
+    }
+
+    #[Then('there are :count exportations')]
+    public function thereAreExportations(int $count): void
+    {
+        Assert::assertCount($count, $this->getExportationRepository()->findExpired(new \DateTimeImmutable('+1 year')));
     }
 
     private function persistCompletedExportation(string $id, string $type, string $accountId, \DateTimeImmutable $validUntil): void

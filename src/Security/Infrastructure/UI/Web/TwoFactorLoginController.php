@@ -36,6 +36,7 @@ class TwoFactorLoginController extends AbstractController
 
     public function __construct(
         private RateLimiterFactory $twoFactorCodeLimiter,
+        private RateLimiterFactory $twoFactorUserLimiter,
         private string $defaultLocale,
     ) {}
 
@@ -84,6 +85,10 @@ class TwoFactorLoginController extends AbstractController
         }
 
         $user = $loggedUser();
+
+        if (!$this->twoFactorUserLimiter->create((string) $user->id())->consume(1)->isAccepted()) {
+            return new Response('Demasiados intentos. Por favor espere.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
 
         try {
             if (!$this->isCsrfTokenValid('two-factor', $request->request->getString('_token'))) {

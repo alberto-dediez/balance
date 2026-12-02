@@ -6,6 +6,8 @@ namespace App\Tests\Acceptance\Security;
 
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsRequest;
 use App\Security\Application\EmailLog\Purge\PurgeEmailLogsService;
+use App\Security\Application\User\ChangePassword\ChangePasswordRequest;
+use App\Security\Application\User\ChangePassword\ChangePasswordService;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\AccountRepository;
 use App\Security\Domain\Model\ApiToken\ApiTokenId;
@@ -23,6 +25,7 @@ use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepository;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
+use App\Security\Domain\Model\SignatureRequest\SignatureFileStorage;
 use App\Security\Domain\Model\SignatureRequest\SignatureProof;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequest;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestId;
@@ -264,6 +267,19 @@ final class SecurityContext implements Context
     public function iSignInWithRememberingMe(string $username, string $password): void
     {
         $this->iSignInWith($username, $password, true);
+    }
+
+    #[Given('the password of :username is changed to :password')]
+    public function thePasswordOfIsChangedTo(string $username, string $password): void
+    {
+        $user = $this->getUserRepository()->findByUsername($username);
+
+        Assert::assertNotNull($user);
+
+        $this->client->getContainer()->get(ChangePasswordService::class)(
+            new ChangePasswordRequest(userId: $user->id(), password: $password),
+            $user,
+        );
     }
 
     #[When('my session expires')]
@@ -690,6 +706,45 @@ final class SecurityContext implements Context
         $this->getSignatureRequestRepository()->add($signatureRequest);
 
         $this->setOtpVerifiedInSession($plainValue);
+    }
+
+    #[Given('signature request :id is signed')]
+    public function signatureRequestIsSigned(string $id): void
+    {
+        $signatureRequest = $this->getSignatureRequestRepository()->find(new SignatureRequestId($id));
+
+        Assert::assertNotNull($signatureRequest);
+
+        $path = $this->client->getContainer()->get(SignatureFileStorage::class)->getSignedDocumentPath($signatureRequest->id());
+        file_put_contents($path, '%PDF-1.4 signed content');
+
+        $sha256 = (string) hash_file('sha256', $path);
+
+        $signatureRequest->sign(
+            SignatureProof::create(
+                signedAt: new \DateTimeImmutable(),
+                documentHashAtSigning: hash('sha256', 'test-content'),
+                signedDocumentSha256: $sha256,
+                driver: 'hmac',
+                proofPayload: 'test-proof',
+            ),
+            new DocumentReference(sha256: $sha256, size: (int) filesize($path), filename: 'signed.pdf', path: $path),
+        );
+
+        $this->getSignatureRequestRepository()->add($signatureRequest);
+    }
+
+    #[Then('the signed document of signature request :id is unchanged')]
+    public function theSignedDocumentOfSignatureRequestIsUnchanged(string $id): void
+    {
+        $signatureRequest = $this->getSignatureRequestRepository()->find(new SignatureRequestId($id));
+
+        Assert::assertNotNull($signatureRequest);
+
+        $documentSigned = $signatureRequest->documentSigned();
+
+        Assert::assertNotNull($documentSigned);
+        Assert::assertSame($documentSigned->sha256(), hash_file('sha256', (string) $documentSigned->path()));
     }
 
     #[Given('signed signature request with id :id and account :accountId exists')]

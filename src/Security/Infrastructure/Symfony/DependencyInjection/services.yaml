@@ -120,6 +120,7 @@ services:
     App\Security\Infrastructure\UI\Web\Public\SignatureRequest\OtpController:
         arguments:
             $signatureTokenLimiter: '@limiter.signature_token'
+            $signatureOtpSignerLimiter: '@limiter.signature_otp_signer'
 
     App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\ViewController:
         arguments:
@@ -128,6 +129,7 @@ services:
     App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\OtpController:
         arguments:
             $signatureTokenLimiter: '@limiter.signature_token'
+            $signatureOtpSignerLimiter: '@limiter.signature_otp_signer'
 
     App\Security\Infrastructure\UI\Web\Public\SignatureEnvelope\StreamDocumentController:
         arguments:
@@ -224,7 +226,13 @@ services:
     App\Security\Infrastructure\UI\Web\TwoFactorLoginController:
         arguments:
             $twoFactorCodeLimiter: '@limiter.two_factor_code'
+            $twoFactorUserLimiter: '@limiter.two_factor_user'
             $defaultLocale: '%app.locale_default%'
+
+    App\Security\Infrastructure\UI\Web\RecoverPasswordController:
+        arguments:
+            $passwordRecoveryIpLimiter: '@limiter.password_recovery_ip'
+            $passwordRecoveryUsernameLimiter: '@limiter.password_recovery_username'
 
     App\Security\Application\User\RequestTwoFactorChallenge\RequestTwoFactorChallengeService:
         arguments:

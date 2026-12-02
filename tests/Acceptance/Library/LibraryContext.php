@@ -23,6 +23,7 @@ use App\Library\Infrastructure\Storage\InMemoryMediaStorage;
 use App\Library\Infrastructure\Storage\MediaStorageRegistry;
 use App\Library\Infrastructure\SystemBackup\InMemoryDatabaseDumper;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\User\UserRepository;
 use App\Tests\Acceptance\Shared\AcceptanceClient;
 use App\Tests\Unit\Library\Domain\Model\Folder\FolderMother;
 use App\Tests\Unit\Library\Domain\Model\Media\MediaMother;
@@ -125,10 +126,26 @@ final class LibraryContext implements Context
         $this->addMedia(MediaMother::from(new MediaId($id), $name, 'image/png', new AccountId($account)));
     }
 
+    #[Given('media :name with id :id of account :account uploaded by :username exists')]
+    public function mediaWithIdOfAccountUploadedByExists(string $name, string $id, string $account, string $username): void
+    {
+        $uploader = $this->client->getContainer()->get(UserRepository::class)->findByUsername($username);
+
+        Assert::assertNotNull($uploader);
+
+        $this->addMedia(MediaMother::from(new MediaId($id), $name, 'image/png', new AccountId($account), $uploader->id()));
+    }
+
     #[Given('media :name with id :id and visibility :visibility exists')]
     public function mediaWithVisibilityExists(string $name, string $id, string $visibility): void
     {
         $this->addMedia(MediaMother::from(new MediaId($id), $name, 'image/png', null, null, MediaVisibility::from($visibility)));
+    }
+
+    #[Given('media :name with id :id, mime type :mimeType and visibility :visibility exists')]
+    public function mediaWithMimeTypeAndVisibilityExists(string $name, string $id, string $mimeType, string $visibility): void
+    {
+        $this->addMedia(MediaMother::from(new MediaId($id), $name, $mimeType, null, null, MediaVisibility::from($visibility)));
     }
 
     #[Given('media :name with id :id and visibility :visibility of account :account exists')]

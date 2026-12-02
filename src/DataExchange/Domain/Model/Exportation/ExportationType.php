@@ -47,5 +47,5 @@ interface ExportationType
      */
     public function rows(object $filter, array $selectedColumnKeys): iterable;
 
-    public function isAuthorized(User $user): bool;
+    public function isAuthorized(User $user, ?object $filter = null): bool;
 }

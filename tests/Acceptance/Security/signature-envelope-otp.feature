@@ -73,3 +73,24 @@ Feature:
         Then I see a text "Hemos enviado un código de 6 dígitos al número"
         When I submit a wrong OTP to "/es/signing/env-otp-token-8/otp"
         Then I see a text "Hemos enviado un código de 6 dígitos al número"
+
+    Scenario: The code is blocked per signer after too many attempts
+        Given account "MyCompany" with id "mycompany" exists
+        Given signature envelope with id "env-otp-limit" and account "mycompany" and token "env-otp-token-limit" and a pending code exists
+        When I go to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        Then I see a text "máximo de intentos"
+        When I go to "/es/signing/env-otp-token-limit/otp"
+        When I resend the OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I go to "/es/signing/env-otp-token-limit/otp"
+        When I resend the OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        Then the response status should be 200
+        When I submit a wrong OTP to "/es/signing/env-otp-token-limit/otp"
+        Then the response status should be 429
