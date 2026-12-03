@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Infrastructure\Messenger;
 
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\UserId;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryUserRepository;
 use App\Shared\Application\CommandBus\CommandBusDispatcher;
@@ -135,6 +136,70 @@ class DeferredMessageHandlerTest extends TestCase
 
         $forcedCalls = $this->impersonatedAccount->forceCalls();
         $this->assertNull($forcedCalls[count($forcedCalls) - 1][0]);
+    }
+
+    public function testForcesImpersonatorBeforeDispatchAndClearsItAfterwards(): void
+    {
+        $user = UserMother::adminUser();
+        $impersonator = UserMother::fromUsernameAndRole('impersonator', Role::SuperAdmin);
+        $this->userRepository->add($user);
+        $this->userRepository->add($impersonator);
+
+        $message = new DeferredMessage(new FakeCommandForMessageHandler(), $user->id(), null, $impersonator->id());
+
+        $this->createSUT()($message);
+
+        $forcedCalls = $this->loggedUser->forcedImpersonatorCalls();
+        $this->assertCount(2, $forcedCalls);
+        $this->assertNotNull($forcedCalls[0]);
+        $this->assertTrue($impersonator->id()->equals($forcedCalls[0]->id()));
+        $this->assertNull($forcedCalls[1]);
+    }
+
+    public function testClearsForcedImpersonatorEvenWhenDispatchThrows(): void
+    {
+        $user = UserMother::adminUser();
+        $impersonator = UserMother::fromUsernameAndRole('impersonator', Role::SuperAdmin);
+        $this->userRepository->add($user);
+        $this->userRepository->add($impersonator);
+
+        CommandBusDispatcher::instance()->reset();
+        new ThrowingCommandHandlerForMessageHandler();
+
+        $message = new DeferredMessage(new FakeCommandForMessageHandler(), $user->id(), null, $impersonator->id());
+
+        try {
+            $this->createSUT()($message);
+            $this->fail('Expected exception was not thrown');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertNull($this->loggedUser->getImpersonatorOrNull());
+    }
+
+    public function testDoesNotForceImpersonatorWithoutImpersonation(): void
+    {
+        $user = UserMother::adminUser();
+        $this->userRepository->add($user);
+
+        $message = new DeferredMessage(new FakeCommandForMessageHandler(), $user->id());
+
+        $this->createSUT()($message);
+
+        $this->assertSame([null], $this->loggedUser->forcedImpersonatorCalls());
+    }
+
+    public function testRunsWithoutImpersonatorWhenItNoLongerExists(): void
+    {
+        $user = UserMother::adminUser();
+        $this->userRepository->add($user);
+
+        $message = new DeferredMessage(new FakeCommandForMessageHandler(), $user->id(), null, UserId::generate());
+
+        $this->createSUT()($message);
+
+        $this->assertCount(1, $this->captureHandler->commands());
+        $this->assertSame([null, null], $this->loggedUser->forcedImpersonatorCalls());
     }
 
     public function testDispatchesTimedCommandsWithTheExecutionTimeInsteadOfTheDispatchTime(): void

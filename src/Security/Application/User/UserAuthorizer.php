@@ -8,9 +8,19 @@ use App\Security\Application\AbstractAuthorizer;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\User;
+use App\Shared\Application\CurrentAccount\CurrentAccountIdProvider;
+use App\Shared\Application\CurrentRoles\CurrentRolesProvider;
 
 final class UserAuthorizer extends AbstractAuthorizer
 {
+    public function __construct(
+        ?CurrentAccountIdProvider $currentAccountIdProvider = null,
+        ?CurrentRolesProvider $currentRolesProvider = null,
+        private readonly UserImpersonationPolicy $impersonationPolicy = new UserImpersonationPolicy(),
+    ) {
+        parent::__construct($currentAccountIdProvider, $currentRolesProvider);
+    }
+
     protected function canRegister(mixed $subject, User $user): bool
     {
         return $this->canList($subject, $user);
@@ -53,10 +63,17 @@ final class UserAuthorizer extends AbstractAuthorizer
 
     protected function canImpersonate(mixed $subject, User $user): bool
     {
-        return $this->userHasRole($user, Role::SuperAdmin)
-            && $subject->isActive()
-            && !$subject->id()->equals($user->id())
-        ;
+        if (!$subject->isActive() || $subject->isRemoved() || $subject->id()->equals($user->id())) {
+            return false;
+        }
+        if ($this->userHasRole($user, Role::SuperAdmin) && $this->impersonationPolicy->allowsImpersonatorRole(Role::SuperAdmin)) {
+            return true;
+        }
+
+        return $this->userHasRole($user, Role::Admin)
+            && $this->impersonationPolicy->allowsImpersonatorRole(Role::Admin)
+            && !$subject->hasRole(Role::Admin)
+            && !$subject->hasRole(Role::SuperAdmin);
     }
 
     protected function canExport(mixed $subject, User $user): bool

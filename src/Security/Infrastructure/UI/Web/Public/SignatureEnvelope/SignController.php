@@ -10,6 +10,7 @@ use App\Security\Domain\Model\SignatureEnvelope\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureEnvelope\SignerAlreadySignedException;
 use App\Security\Domain\Model\SignatureEnvelope\SigningContext;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,6 +53,8 @@ class SignController extends AbstractController
                     acceptLanguage: $request->headers->get('Accept-Language') ?? '',
                 ),
             ));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         } catch (SignerAlreadySignedException) {

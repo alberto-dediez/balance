@@ -3377,6 +3377,22 @@
         <source>Nueva conversación con el asistente</source>
         <target>New assistant conversation</target>
       </trans-unit>
+      <trans-unit id="oyPEMIJ" resname="No puedes firmar mientras suplantas a otro usuario">
+        <source>No puedes firmar mientras suplantas a otro usuario</source>
+        <target>You cannot sign while impersonating another user</target>
+      </trans-unit>
+      <trans-unit id="CyTvUfn" resname="Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.">
+        <source>Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.</source>
+        <target>Stop impersonating to continue. Only the signer can sign.</target>
+      </trans-unit>
+      <trans-unit id="zfw2YuR" resname="{impersonator} dejó de suplantar a {user}">
+        <source>{impersonator} dejó de suplantar a {user}</source>
+        <target>{impersonator} stopped impersonating {user}</target>
+      </trans-unit>
+      <trans-unit id="ActIt8f" resname="{impersonator} empezó a suplantar a {user}">
+        <source>{impersonator} empezó a suplantar a {user}</source>
+        <target>{impersonator} started impersonating {user}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

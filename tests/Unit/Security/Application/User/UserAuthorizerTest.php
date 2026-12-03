@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Security\Application\User;
 
 use App\Security\Application\Action;
 use App\Security\Application\User\UserAuthorizer;
+use App\Security\Application\User\UserImpersonationPolicy;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\Role;
 use App\Tests\Unit\Security\Domain\Model\Account\AccountMother;
@@ -62,7 +63,16 @@ class UserAuthorizerTest extends TestCase
     {
         $sut = $this->createSUT();
 
-        $result = $sut->canDoThat(UserMother::random(), Action::Impersonate, UserMother::superAdminUser());
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('user', Role::User), Action::Impersonate, UserMother::superAdminUser());
+
+        $this->assertTrue($result);
+    }
+
+    public function testSuperAdminCanImpersonateAdmin(): void
+    {
+        $sut = $this->createSUT();
+
+        $result = $sut->canDoThat(UserMother::adminUser(), Action::Impersonate, UserMother::superAdminUser());
 
         $this->assertTrue($result);
     }
@@ -78,13 +88,102 @@ class UserAuthorizerTest extends TestCase
         $this->assertFalse($result);
     }
 
-    public function testAdminCannotImpersonate(): void
+    public function testAdminCannotImpersonateWhenAdminRoleIsNotConfigured(): void
     {
         $sut = $this->createSUT();
 
-        $result = $sut->canDoThat(UserMother::random(), Action::Impersonate, UserMother::adminUser());
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('user', Role::User), Action::Impersonate, UserMother::adminUser());
 
         $this->assertFalse($result);
+    }
+
+    public function testCannotImpersonateUserOfInactiveAccount(): void
+    {
+        $account = AccountMother::random();
+        $account->changeStatus(false);
+
+        $subject = UserMother::fromUsernameAndAccount('username', $account);
+
+        $sut = $this->createSUT();
+
+        $this->assertFalse($sut->canDoThat($subject, Action::Impersonate, UserMother::superAdminUser()));
+    }
+
+    public function testCannotImpersonateRemovedUser(): void
+    {
+        $subject = UserMother::fromUsernameAndRole('user', Role::User);
+        $subject->remove();
+
+        $sut = $this->createSUT();
+
+        $this->assertFalse($sut->canDoThat($subject, Action::Impersonate, UserMother::superAdminUser()));
+    }
+
+    public function testOwnerCannotImpersonate(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']);
+
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('user', Role::User), Action::Impersonate, UserMother::ownerUser());
+
+        $this->assertFalse($result);
+    }
+
+    public function testConfiguredAdminCanImpersonateUser(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']);
+
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('user', Role::User), Action::Impersonate, UserMother::adminUser());
+
+        $this->assertTrue($result);
+    }
+
+    public function testConfiguredAdminCanImpersonateOwner(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']);
+
+        $result = $sut->canDoThat(UserMother::ownerUser(), Action::Impersonate, UserMother::adminUser());
+
+        $this->assertTrue($result);
+    }
+
+    public function testConfiguredAdminCannotImpersonateAdmin(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']);
+
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('another-admin', Role::Admin), Action::Impersonate, UserMother::adminUser());
+
+        $this->assertFalse($result);
+    }
+
+    public function testConfiguredAdminCannotImpersonateSuperAdmin(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']);
+
+        $result = $sut->canDoThat(UserMother::superAdminUser(), Action::Impersonate, UserMother::adminUser());
+
+        $this->assertFalse($result);
+    }
+
+    public function testAccountImpersonatingAdminCannotImpersonateUsers(): void
+    {
+        $sut = new UserAuthorizer(
+            currentRolesProvider: new StubCurrentRolesProvider([Role::Owner, Role::User]),
+            impersonationPolicy: new UserImpersonationPolicy(['ROLE_SUPER_ADMIN', 'ROLE_ADMIN']),
+        );
+
+        $result = $sut->canDoThat(UserMother::fromUsernameAndRole('user', Role::User), Action::Impersonate, UserMother::adminUser());
+
+        $this->assertFalse($result);
+    }
+
+    public function testNobodyCanImpersonateWhenNoRoleIsConfigured(): void
+    {
+        $sut = UserAuthorizerMother::withImpersonatorRoles([]);
+
+        $subject = UserMother::fromUsernameAndRole('user', Role::User);
+
+        $this->assertFalse($sut->canDoThat($subject, Action::Impersonate, UserMother::superAdminUser()));
+        $this->assertFalse($sut->canDoThat($subject, Action::Impersonate, UserMother::adminUser()));
     }
 
     public function testOwnerEditsTheUsersOfTheCurrentAccountWhenItIsSwitched(): void

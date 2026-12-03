@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\User\ConfirmTwoFactorEnrolment;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Application\User\ConfirmTwoFactorEnrolment\ConfirmTwoFactorEnrolmentRequest;
 use App\Security\Application\User\ConfirmTwoFactorEnrolment\ConfirmTwoFactorEnrolmentService;
@@ -17,6 +18,7 @@ use App\Security\Infrastructure\Symfony\Security\TwoFactor\InMemoryTotpAuthentic
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Application\User\UserAuthorizerMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -80,6 +82,27 @@ class ConfirmTwoFactorEnrolmentServiceTest extends TestCase
         $this->createSUT($repository)(new ConfirmTwoFactorEnrolmentRequest($user->id(), InMemoryTotpAuthenticator::VALID_CODE), UserMother::ownerUser());
     }
 
+    public function testDeniedWhileImpersonatingUser(): void
+    {
+        $repository = new InMemoryUserRepository();
+        $user = $this->userWithPendingEnrolment($repository);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        $sut = $this->createSUT($repository, new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+
+        try {
+            $sut(new ConfirmTwoFactorEnrolmentRequest($user->id(), InMemoryTotpAuthenticator::VALID_CODE), $user);
+            $this->fail('UnauthorizedActionException was not thrown');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertNull($repository->find($user->id())?->twoFactorMethod());
+        $this->assertTrue($user->hasPendingTotpEnrolment());
+    }
+
     private function userWithPendingEnrolment(InMemoryUserRepository $repository): User
     {
         $user = UserMother::fromUsername('user@dediez.software');
@@ -89,12 +112,15 @@ class ConfirmTwoFactorEnrolmentServiceTest extends TestCase
         return $user;
     }
 
-    private function createSUT(InMemoryUserRepository $repository): ConfirmTwoFactorEnrolmentService
-    {
+    private function createSUT(
+        InMemoryUserRepository $repository,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): ConfirmTwoFactorEnrolmentService {
         return new ConfirmTwoFactorEnrolmentService(
             repository: $repository,
             authorizer: UserAuthorizerMother::create(),
             totp: new InMemoryTotpAuthenticator(),
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
         );
     }
 }

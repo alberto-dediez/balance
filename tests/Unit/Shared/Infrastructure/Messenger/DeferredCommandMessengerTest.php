@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Shared\Infrastructure\Messenger;
 
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\User\UserId;
 use App\Shared\Application\CommandBus\CommandBusDispatcher;
 use App\Shared\Application\CommandBus\DeferredCommand;
 use App\Shared\Infrastructure\Messenger\DeferredCommandMessenger;
@@ -18,6 +19,7 @@ class DeferredCommandMessengerTest extends TestCase
 {
     private FakeMessageBus $messageBus;
     private StubImpersonatedAccount $impersonatedAccount;
+    private SpyLoggedUser $loggedUser;
     private DeferredCommandMessenger $sut;
 
     protected function setUp(): void
@@ -25,7 +27,8 @@ class DeferredCommandMessengerTest extends TestCase
         CommandBusDispatcher::instance()->reset();
         $this->messageBus = new FakeMessageBus();
         $this->impersonatedAccount = new StubImpersonatedAccount();
-        $this->sut = new DeferredCommandMessenger($this->messageBus, $this->impersonatedAccount);
+        $this->loggedUser = new SpyLoggedUser();
+        $this->sut = new DeferredCommandMessenger($this->messageBus, $this->impersonatedAccount, $this->loggedUser);
     }
 
     public function testIsHandledForDeferredCommand(): void
@@ -79,6 +82,33 @@ class DeferredCommandMessengerTest extends TestCase
         $dispatchedAccountId = $dispatched->impersonatedAccountId();
         $this->assertInstanceOf(AccountId::class, $dispatchedAccountId);
         $this->assertTrue($accountId->equals($dispatchedAccountId));
+    }
+
+    public function testHandleDispatchesDeferredMessageWithoutImpersonatorWhenNotImpersonatingUser(): void
+    {
+        $command = new DeferredCommand(new FakeInnerCommand());
+
+        $this->sut->handle($command, UserMother::adminUser());
+
+        $dispatched = $this->messageBus->lastDispatched();
+        $this->assertInstanceOf(DeferredMessage::class, $dispatched);
+        $this->assertNull($dispatched->impersonatorId());
+    }
+
+    public function testHandleDispatchesDeferredMessageWithImpersonatorWhenImpersonatingUser(): void
+    {
+        $impersonator = UserMother::superAdminUser();
+        $this->loggedUser->forceImpersonator($impersonator);
+
+        $command = new DeferredCommand(new FakeInnerCommand());
+
+        $this->sut->handle($command, UserMother::adminUser());
+
+        $dispatched = $this->messageBus->lastDispatched();
+        $this->assertInstanceOf(DeferredMessage::class, $dispatched);
+        $dispatchedImpersonatorId = $dispatched->impersonatorId();
+        $this->assertInstanceOf(UserId::class, $dispatchedImpersonatorId);
+        $this->assertTrue($impersonator->id()->equals($dispatchedImpersonatorId));
     }
 
     public function testHandleReturnsEnqueueCommandResponse(): void

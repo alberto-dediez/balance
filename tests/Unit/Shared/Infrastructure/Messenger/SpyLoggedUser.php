@@ -14,6 +14,11 @@ class SpyLoggedUser extends LoggedUser
     /** @var array<int, ?User> */
     private array $forcedUserCalls = [];
 
+    private ?User $forcedImpersonatorSpy = null;
+
+    /** @var array<int, ?User> */
+    private array $forcedImpersonatorCalls = [];
+
     public function __construct() {}
 
     public function forceUser(?User $user): void
@@ -31,5 +36,22 @@ class SpyLoggedUser extends LoggedUser
     public function forcedUserCalls(): array
     {
         return $this->forcedUserCalls;
+    }
+
+    public function forceImpersonator(?User $user): void
+    {
+        $this->forcedImpersonatorSpy = $user;
+        $this->forcedImpersonatorCalls[] = $user;
+    }
+
+    public function getImpersonatorOrNull(): ?User
+    {
+        return $this->forcedImpersonatorSpy;
+    }
+
+    /** @return array<int, ?User> */
+    public function forcedImpersonatorCalls(): array
+    {
+        return $this->forcedImpersonatorCalls;
     }
 }
