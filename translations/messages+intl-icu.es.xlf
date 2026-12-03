@@ -3993,6 +3993,22 @@
         <source>Una cuenta marcada como consultora no puede tener una consultora asignada.</source>
         <target>Una cuenta marcada como consultora no puede tener una consultora asignada.</target>
       </trans-unit>
+      <trans-unit id="oyPEMIJ" resname="No puedes firmar mientras suplantas a otro usuario">
+        <source>No puedes firmar mientras suplantas a otro usuario</source>
+        <target>No puedes firmar mientras suplantas a otro usuario</target>
+      </trans-unit>
+      <trans-unit id="CyTvUfn" resname="Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.">
+        <source>Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.</source>
+        <target>Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.</target>
+      </trans-unit>
+      <trans-unit id="zfw2YuR" resname="{impersonator} dejó de suplantar a {user}">
+        <source>{impersonator} dejó de suplantar a {user}</source>
+        <target>{impersonator} dejó de suplantar a {user}</target>
+      </trans-unit>
+      <trans-unit id="ActIt8f" resname="{impersonator} empezó a suplantar a {user}">
+        <source>{impersonator} empezó a suplantar a {user}</source>
+        <target>{impersonator} empezó a suplantar a {user}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

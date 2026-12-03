@@ -10,6 +10,7 @@ use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\SignatureAlreadySignedException;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestNotPendingException;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,6 +52,8 @@ class SignDocumentController extends AbstractController
                 signerUserAgent: $request->headers->get('User-Agent') ?? '',
                 signerAcceptLanguage: $request->headers->get('Accept-Language') ?? '',
             ));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException|SignatureRequestNotPendingException) {
             return $this->render('@security/public/sign/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         } catch (SignatureAlreadySignedException) {

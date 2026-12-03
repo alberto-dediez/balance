@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\User\ConfirmTwoFactorEnrolment;
 
 use App\Security\Application\Action;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\User\UserAuthorizer;
 use App\Security\Domain\Model\User\TotpAuthenticator;
 use App\Security\Domain\Model\User\TwoFactorCodeInvalidException;
@@ -25,6 +26,7 @@ class ConfirmTwoFactorEnrolmentService implements CommandHandler
         private UserRepository $repository,
         private UserAuthorizer $authorizer,
         private TotpAuthenticator $totp,
+        private ImpersonationGuard $impersonationGuard,
     ) {}
 
     public function __invoke(ConfirmTwoFactorEnrolmentRequest $request, User $performBy): ConfirmTwoFactorEnrolmentResponse
@@ -36,6 +38,7 @@ class ConfirmTwoFactorEnrolmentService implements CommandHandler
         }
 
         $this->authorizer->denyUnlessCanDoThat($user, Action::Edit, $performBy);
+        $this->impersonationGuard->denyWhileImpersonatingUser($user, Action::Edit);
 
         try {
             $user->confirmTotpEnrolment($request->code, $this->totp);

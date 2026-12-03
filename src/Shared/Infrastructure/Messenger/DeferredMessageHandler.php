@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Messenger;
 
 use App\Security\Domain\Model\User\User;
+use App\Security\Domain\Model\User\UserId;
 use App\Security\Domain\Model\User\UserRepository;
 use App\Security\Infrastructure\Symfony\Security\ImpersonatedAccount;
 use App\Security\Infrastructure\Symfony\Security\LoggedAccount;
@@ -33,6 +34,11 @@ class DeferredMessageHandler
         }
 
         $this->loggedUser->forceUser($user);
+
+        if ($message->impersonatorId() instanceof UserId) {
+            $this->loggedUser->forceImpersonator($this->userRepository->find($message->impersonatorId()));
+        }
+
         $this->impersonatedAccount->force($message->impersonatedAccountId(), $user->id());
         $this->loggedAccount->reset();
 
@@ -43,6 +49,7 @@ class DeferredMessageHandler
             );
         } finally {
             $this->loggedUser->forceUser(null);
+            $this->loggedUser->forceImpersonator(null);
             $this->impersonatedAccount->force(null, null);
             $this->loggedAccount->reset();
         }

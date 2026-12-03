@@ -7,6 +7,7 @@ namespace App\Security\Infrastructure\UI\Web\Public\SignatureRequest;
 use App\Security\Application\SignatureRequest\RecordView\RecordSignatureViewRequest;
 use App\Security\Application\SignatureRequest\RecordView\RecordSignatureViewService;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,6 +44,8 @@ class StreamDocumentController extends AbstractController
                 signerIp: $request->getClientIp() ?? '',
                 signerUserAgent: $request->headers->get('User-Agent') ?? '',
             ));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             throw $this->createNotFoundException();
         }

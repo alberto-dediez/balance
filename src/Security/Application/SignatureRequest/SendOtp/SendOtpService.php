@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Application\SignatureRequest\SendOtp;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\Signature\OtpChannelResolver;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestRepository;
@@ -16,12 +17,15 @@ class SendOtpService
     public function __construct(
         private SignatureRequestRepository $repository,
         private OtpChannelResolver $channelResolver,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
     ) {}
 
     public function __invoke(SendOtpRequest $request): SendOtpResponse
     {
+        $this->impersonationGuard->denySigningWhileImpersonating();
+
         $tokenHash = Token::hashFor($request->tokenPlainValue, $this->appSecret);
         $signatureRequest = $this->repository->findByToken($tokenHash);
 

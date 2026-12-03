@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureRequest\Sign;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureRequest\Sign\SignDocumentRequest;
 use App\Security\Application\SignatureRequest\Sign\SignDocumentService;
 use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
@@ -19,10 +20,12 @@ use App\Security\Domain\Model\SignatureRequest\SignatureRequestNotPendingExcepti
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestRepository;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestStatus;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use App\Security\Domain\Model\SignatureRequest\VerificationResult;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestRepositoryMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -85,6 +88,7 @@ class SignDocumentServiceTest extends TestCase
             repository: $repository,
             pdfSigner: $pdfSigner,
             fileStorage: $fileStorage,
+            impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()),
             appSecret: 'test-app-secret',
         );
 
@@ -115,6 +119,7 @@ class SignDocumentServiceTest extends TestCase
             repository: $repository,
             pdfSigner: $pdfSigner,
             fileStorage: $fileStorage,
+            impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()),
             appSecret: 'test-app-secret',
         );
 
@@ -143,6 +148,7 @@ class SignDocumentServiceTest extends TestCase
             repository: $repository,
             pdfSigner: $pdfSigner,
             fileStorage: $fileStorage,
+            impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()),
             appSecret: 'test-app-secret',
         );
 
@@ -188,8 +194,45 @@ class SignDocumentServiceTest extends TestCase
         $this->sutWithoutSigning($repository)(new SignDocumentRequest(tokenPlainValue: $token->plainValue()));
     }
 
-    private function sutWithoutSigning(SignatureRequestRepository $repository): SignDocumentService
+    public function testThrowsWhenImpersonatingUser(): void
     {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+    }
+
+    public function testThrowsWhenImpersonatingAccount(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(accountImpersonation: true));
+    }
+
+    private function assertDeniedWhileImpersonating(StubCurrentSessionImpersonationProvider $sessionImpersonation): void
+    {
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::from(id: (string) SignatureRequestId::generate());
+        $token = $signatureRequest->token();
+        $repository->add($signatureRequest);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        try {
+            $this->sutWithoutSigning($repository, $sessionImpersonation)(new SignDocumentRequest(
+                tokenPlainValue: $token->plainValue(),
+                signerIp: '127.0.0.1',
+                signerUserAgent: 'TestBrowser',
+            ));
+            $this->fail('SigningWhileImpersonatingException was not thrown');
+        } catch (SigningWhileImpersonatingException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertEquals(SignatureRequestStatus::Pending, $signatureRequest->status());
+        $this->assertNull($signatureRequest->signatureProof());
+    }
+
+    private function sutWithoutSigning(
+        SignatureRequestRepository $repository,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): SignDocumentService {
         $pdfSigner = $this->createMock(PdfSigner::class);
         $pdfSigner->expects($this->never())->method('sign');
 
@@ -200,6 +243,7 @@ class SignDocumentServiceTest extends TestCase
             repository: $repository,
             pdfSigner: $pdfSigner,
             fileStorage: $fileStorage,
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
             appSecret: 'test-app-secret',
         );
     }

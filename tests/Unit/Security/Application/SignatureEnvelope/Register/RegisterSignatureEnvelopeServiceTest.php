@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureEnvelope\Register;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureEnvelope\Register\RegisterEnvelopeSignerRequest;
 use App\Security\Application\SignatureEnvelope\Register\RegisterSignatureEnvelopeRequest;
 use App\Security\Application\SignatureEnvelope\Register\RegisterSignatureEnvelopeService;
@@ -11,6 +12,7 @@ use App\Security\Application\SignatureEnvelope\SignatureEnvelopeAuthorizer;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\SignatureEnvelope\InvalidSignersException;
+use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeFilter;
 use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeSignerNotified;
 use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeStatus;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
@@ -19,6 +21,7 @@ use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemorySignatur
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepositoryMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -97,6 +100,32 @@ class RegisterSignatureEnvelopeServiceTest extends TestCase
         $this->createSUT()($this->request([$this->signer('ana@example.com')]), UserMother::registeredUser());
     }
 
+    public function testDeniedWhileImpersonatingUser(): void
+    {
+        $sut = $this->createSUT(new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+
+        try {
+            $sut($this->request([$this->signer('ana@example.com')]), UserMother::adminUser());
+            $this->fail('UnauthorizedActionException was not thrown');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertSame(0, $this->repository->totalResultsByFilter(new SignatureEnvelopeFilter()));
+    }
+
+    public function testAllowedWhileImpersonatingAccount(): void
+    {
+        $sut = $this->createSUT(new StubCurrentSessionImpersonationProvider(accountImpersonation: true));
+
+        $response = $sut($this->request([$this->signer('ana@example.com')]), UserMother::adminUser());
+
+        $this->assertNotNull($this->repository->find($response->signatureEnvelopeId));
+        $this->assertSame(SignatureEnvelopeStatus::Pending, $response->status);
+        $this->assertNotEmpty($response->tokenPlainValue);
+        $this->assertInstanceOf(SignatureEnvelopeSignerNotified::class, $this->spy->lastEvent());
+    }
+
     public function testIsHandled(): void
     {
         $this->assertTrue($this->createSUT()->isHandled(new RegisterSignatureEnvelopeRequest()));
@@ -117,8 +146,9 @@ class RegisterSignatureEnvelopeServiceTest extends TestCase
         return new RegisterEnvelopeSignerRequest(name: 'Signer ' . $email, email: $email);
     }
 
-    private function createSUT(): RegisterSignatureEnvelopeService
-    {
-        return new RegisterSignatureEnvelopeService($this->repository, new SignatureEnvelopeAuthorizer(), 'test-app-secret');
+    private function createSUT(
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): RegisterSignatureEnvelopeService {
+        return new RegisterSignatureEnvelopeService($this->repository, new SignatureEnvelopeAuthorizer(), new ImpersonationGuard($sessionImpersonation), 'test-app-secret');
     }
 }

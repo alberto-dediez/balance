@@ -9,6 +9,7 @@ use App\Security\Application\SignatureRequest\RecordView\RecordSignatureViewServ
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpRequest;
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpService;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,6 +45,8 @@ class ViewSignatureController extends AbstractController
                     signerIp: $request->getClientIp() ?? '',
                     signerUserAgent: $request->headers->get('User-Agent') ?? '',
                 ));
+            } catch (SigningWhileImpersonatingException) {
+                return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
             } catch (SignatureTokenInvalidException) {
                 return $this->render('@security/public/sign/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
             }
@@ -61,6 +64,8 @@ class ViewSignatureController extends AbstractController
                 signerIp: $request->getClientIp() ?? '',
                 signerUserAgent: $request->headers->get('User-Agent') ?? '',
             ));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             return $this->render('@security/public/sign/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         }

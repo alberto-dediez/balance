@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureEnvelope\Verify;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeRequest;
 use App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeService;
 use App\Security\Application\SignatureEnvelope\Verify\VerifySignatureEnvelopeRequest;
@@ -19,6 +20,7 @@ use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepositoryMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SpyAuditTrailGenerator;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -172,6 +174,7 @@ class VerifySignatureEnvelopeServiceTest extends TestCase
             new SpyAuditTrailGenerator(),
             $this->fileStorage,
             $this->timestampAuthority,
+            new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()),
             SignatureEnvelopeMother::APP_SECRET,
         ))(new SignSignatureEnvelopeRequest($token, 'He leído y acepto el contenido del documento.', SignatureEnvelopeMother::context()));
     }

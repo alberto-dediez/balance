@@ -1,0 +1,4 @@
+{% trans with {
+    '{impersonator}': event.impersonatorId | user_name,
+    '{user}': event.impersonatedUserId | user_name
+} %}{impersonator} dejó de suplantar a {user}{% endtrans %}

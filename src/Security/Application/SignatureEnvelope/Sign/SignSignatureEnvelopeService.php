@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Application\SignatureEnvelope\Sign;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Domain\Model\SignatureEnvelope\AuditTrailGenerator;
 use App\Security\Domain\Model\SignatureEnvelope\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureEnvelope\EnvelopeFileStorage;
@@ -23,12 +24,15 @@ class SignSignatureEnvelopeService
         private AuditTrailGenerator $auditTrailGenerator,
         private EnvelopeFileStorage $fileStorage,
         private TimestampAuthority $timestampAuthority,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
     ) {}
 
     public function __invoke(SignSignatureEnvelopeRequest $request): SignSignatureEnvelopeResponse
     {
+        $this->impersonationGuard->denySigningWhileImpersonating();
+
         $tokenHash = Token::hashFor($request->tokenPlainValue, $this->appSecret);
         $envelope = $this->repository->findByToken($tokenHash);
         $signer = $envelope?->signerByTokenHash($tokenHash);
