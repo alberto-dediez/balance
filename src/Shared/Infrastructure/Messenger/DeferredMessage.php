@@ -14,6 +14,7 @@ class DeferredMessage
         private readonly Command $command,
         private readonly UserId $userId,
         private readonly ?AccountId $impersonatedAccountId = null,
+        private readonly ?UserId $impersonatorId = null,
     ) {}
 
     public function command(): Command
@@ -29,5 +30,10 @@ class DeferredMessage
     public function impersonatedAccountId(): ?AccountId
     {
         return $this->impersonatedAccountId ?? null;
+    }
+
+    public function impersonatorId(): ?UserId
+    {
+        return $this->impersonatorId ?? null;
     }
 }

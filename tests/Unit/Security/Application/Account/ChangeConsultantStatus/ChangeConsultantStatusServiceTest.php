@@ -9,6 +9,7 @@ use App\Security\Application\Account\ChangeConsultantStatus\ChangeConsultantStat
 use App\Security\Application\Account\ConsultantPolicy;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Domain\Model\Account\AccountConsultantStatusChanged;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Domain\Model\Account\ConsultantHasAssignedAccountsException;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryAccountRepository;
 use App\Shared\Domain\Event\DomainEventPublisher;
@@ -45,6 +46,7 @@ class ChangeConsultantStatusServiceTest extends TestCase
         );
 
         $this->assertTrue($result->consultant);
+        $this->assertSame(AccountType::Consultant, $result->type);
         $this->assertTrue($account->isConsultant());
         $this->assertTrue($this->spySubscriber->lastEvent() instanceof AccountConsultantStatusChanged);
     }
@@ -65,6 +67,7 @@ class ChangeConsultantStatusServiceTest extends TestCase
         );
 
         $this->assertFalse($result->consultant);
+        $this->assertSame(AccountType::Standard, $result->type);
         $this->assertFalse($consultant->isConsultant());
     }
 
@@ -84,6 +87,7 @@ class ChangeConsultantStatusServiceTest extends TestCase
         );
 
         $this->assertTrue($result->consultant);
+        $this->assertSame(AccountType::Consultant, $result->type);
         $this->assertFalse($this->spySubscriber->lastEvent() instanceof AccountConsultantStatusChanged);
     }
 

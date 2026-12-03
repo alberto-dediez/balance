@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\SignatureEnvelope\Register;
 
 use App\Security\Application\Action as SecurityAction;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureEnvelope\SignatureEnvelopeAuthorizer;
 use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelope;
 use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeId;
@@ -29,6 +30,7 @@ class RegisterSignatureEnvelopeService implements CommandHandler
     public function __construct(
         private SignatureEnvelopeRepository $repository,
         private SignatureEnvelopeAuthorizer $authorizer,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
         private bool $smsEnabled = false,
@@ -39,7 +41,10 @@ class RegisterSignatureEnvelopeService implements CommandHandler
     {
         $id = SignatureEnvelopeId::generate();
 
-        $this->authorizer->denyUnlessCanDoThat(new SignatureEnvelope(id: $id), SecurityAction::Register, $user);
+        $subject = new SignatureEnvelope(id: $id);
+
+        $this->authorizer->denyUnlessCanDoThat($subject, SecurityAction::Register, $user);
+        $this->impersonationGuard->denyWhileImpersonatingUser($subject, SecurityAction::Register);
 
         foreach ($request->signers as $signer) {
             if (!$this->smsEnabled && NotificationChannel::Sms === $signer->notificationChannel) {

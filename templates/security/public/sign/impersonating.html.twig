@@ -1,0 +1,20 @@
+{% extends '@shared/base.html.twig' %}
+
+{% set page_title = 'No puedes firmar mientras suplantas a otro usuario' | trans %}
+
+{% block body %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <div class="card">
+                <div class="card-body py-5">
+                    <h3 class="text-danger">{{ 'No puedes firmar mientras suplantas a otro usuario' | trans }}</h3>
+                    <p class="text-muted mt-3">
+                        {{ 'Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.' | trans }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

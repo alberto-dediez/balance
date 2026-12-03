@@ -8,6 +8,8 @@ use App\Security\Application\ApiToken\ApiTokenAuthorizer;
 use App\Security\Application\ApiToken\ApiTokenPolicy;
 use App\Security\Application\ApiToken\Register\RegisterApiTokenRequest;
 use App\Security\Application\ApiToken\Register\RegisterApiTokenService;
+use App\Security\Application\Impersonation\ImpersonationGuard;
+use App\Security\Application\UnauthorizedActionException;
 use App\Security\Domain\Model\ApiToken\ApiToken;
 use App\Security\Domain\Model\ApiToken\ApiTokenLimitReachedException;
 use App\Security\Domain\Model\ApiToken\ApiTokenRegistered;
@@ -22,6 +24,7 @@ use App\Tests\Unit\Security\Domain\Model\ApiToken\ApiTokenMother;
 use App\Tests\Unit\Security\Domain\Model\ApiToken\ApiTokenRepositoryMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserRepositoryMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -123,12 +126,35 @@ class RegisterApiTokenServiceTest extends TestCase
         $this->assertTrue($this->createSUT(ApiTokenRepositoryMother::inMemory())->isHandled(new RegisterApiTokenRequest()));
     }
 
-    private function createSUT(InMemoryApiTokenRepository $repository): RegisterApiTokenService
+    public function testDeniedWhileImpersonatingUser(): void
     {
+        $repository = ApiTokenRepositoryMother::inMemory();
+        $user = UserMother::adminUser();
+
+        DomainEventPublisher::instance()->reset();
+        $this->spySubscriber = new SpyDomainEventSubscriber();
+
+        $sut = $this->createSUT($repository, new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+
+        try {
+            $sut(new RegisterApiTokenRequest(name: 'Integration'), $user);
+            $this->fail('UnauthorizedActionException was not thrown');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $this->assertSame([], $this->spySubscriber->events());
+        $this->assertSame(0, $repository->countActiveByUserId($user->id(), new \DateTimeImmutable()));
+    }
+
+    private function createSUT(
+        InMemoryApiTokenRepository $repository,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): RegisterApiTokenService {
         return new RegisterApiTokenService(
             repository: $repository,
             authorizer: new ApiTokenAuthorizer(UserRepositoryMother::inMemory()),
             policy: new ApiTokenPolicy(AccountRepositoryMother::inMemory()),
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
         );
     }
 }

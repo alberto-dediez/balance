@@ -8,6 +8,7 @@ use App\Security\Domain\Model\Account\AccountFeature;
 use App\Security\Domain\Model\Account\AccountFeatures;
 use App\Security\Domain\Model\Account\AccountFilter;
 use App\Security\Domain\Model\Account\AccountRepository;
+use App\Security\Domain\Model\Account\AccountType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 abstract class AccountRepositoryTest extends KernelTestCase
@@ -210,4 +211,16 @@ abstract class AccountRepositoryTest extends KernelTestCase
     }
 
     abstract protected function createSUT(): AccountRepository;
+
+    public function testFindByFilterByType(): void
+    {
+        $repository = $this->createSUT();
+
+        $repository->add(AccountMother::random());
+        $repository->add(AccountMother::random());
+        $repository->add(AccountMother::consultantAccount());
+
+        $this->assertCount(1, $repository->findByFilter(new AccountFilter(type: AccountType::Consultant, limit: 0)));
+        $this->assertCount(2, $repository->findByFilter(new AccountFilter(type: AccountType::Standard, limit: 0)));
+    }
 }

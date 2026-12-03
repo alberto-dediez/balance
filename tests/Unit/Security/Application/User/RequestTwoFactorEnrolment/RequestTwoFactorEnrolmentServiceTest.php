@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\User\RequestTwoFactorEnrolment;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Application\User\RequestTwoFactorEnrolment\RequestTwoFactorEnrolmentRequest;
 use App\Security\Application\User\RequestTwoFactorEnrolment\RequestTwoFactorEnrolmentService;
@@ -15,6 +16,7 @@ use App\Security\Infrastructure\Symfony\Security\TwoFactor\InMemoryTotpAuthentic
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Application\User\UserAuthorizerMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -71,12 +73,37 @@ class RequestTwoFactorEnrolmentServiceTest extends TestCase
         $this->createSUT($repository)(new RequestTwoFactorEnrolmentRequest($user->id(), TwoFactorMethod::Email), UserMother::ownerUser());
     }
 
-    private function createSUT(InMemoryUserRepository $repository): RequestTwoFactorEnrolmentService
+    public function testDeniedWhileImpersonatingUser(): void
     {
+        $repository = new InMemoryUserRepository();
+        $user = UserMother::fromUsername('user@dediez.software');
+        $repository->add($user);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        $sut = $this->createSUT($repository, new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+
+        try {
+            $sut(new RequestTwoFactorEnrolmentRequest($user->id(), TwoFactorMethod::Email), $user);
+            $this->fail('UnauthorizedActionException was not thrown');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertNull($repository->find($user->id())?->twoFactorMethod());
+        $this->assertFalse($user->hasPendingTotpEnrolment());
+    }
+
+    private function createSUT(
+        InMemoryUserRepository $repository,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): RequestTwoFactorEnrolmentService {
         return new RequestTwoFactorEnrolmentService(
             repository: $repository,
             authorizer: UserAuthorizerMother::create(),
             totp: new InMemoryTotpAuthenticator(),
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
             issuer: 'Hydra',
         );
     }

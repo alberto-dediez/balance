@@ -7,6 +7,7 @@ namespace App\Security\Application\ApiToken\Register;
 use App\Security\Application\Action;
 use App\Security\Application\ApiToken\ApiTokenAuthorizer;
 use App\Security\Application\ApiToken\ApiTokenPolicy;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Domain\Model\ApiToken\ApiToken;
 use App\Security\Domain\Model\ApiToken\ApiTokenId;
 use App\Security\Domain\Model\ApiToken\ApiTokenLimitReachedException;
@@ -28,17 +29,21 @@ class RegisterApiTokenService implements CommandHandler
         private ApiTokenRepository $repository,
         private ApiTokenAuthorizer $authorizer,
         private ApiTokenPolicy $policy,
+        private ImpersonationGuard $impersonationGuard,
     ) {}
 
     public function __invoke(RegisterApiTokenRequest $request, User $user): RegisterApiTokenResponse
     {
         $id = ApiTokenId::generate();
 
+        $subject = new ApiToken(id: $id, userId: $user->id(), accountId: $user->accountId());
+
         $this->authorizer->denyUnlessCanDoThat(
-            new ApiToken(id: $id, userId: $user->id(), accountId: $user->accountId()),
+            $subject,
             Action::Register,
             $user,
         );
+        $this->impersonationGuard->denyWhileImpersonatingUser($subject, Action::Register);
 
         if (!$this->policy->userCanHaveTokens($user)) {
             throw new ApiTokensNotAllowedException();

@@ -14,6 +14,7 @@ class AccountFilter
         public ?string $name = null,
         public ?bool $active = null,
         public ?bool $consultant = null,
+        public ?AccountType $type = null,
         public ?AccountId $consultantAccountId = null,
         public ?bool $distributor = null,
         public ?AccountFeature $feature = null,

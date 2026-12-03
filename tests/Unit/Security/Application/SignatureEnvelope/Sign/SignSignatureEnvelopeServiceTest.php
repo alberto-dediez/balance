@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureEnvelope\Sign;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeRequest;
 use App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeResponse;
 use App\Security\Application\SignatureEnvelope\Sign\SignSignatureEnvelopeService;
@@ -17,6 +18,7 @@ use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeStatus;
 use App\Security\Domain\Model\SignatureEnvelope\SignerAlreadySignedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use App\Security\Infrastructure\FileStorage\LocalEnvelopeFileStorage;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemorySignatureEnvelopeRepository;
 use App\Security\Infrastructure\Timestamp\InMemoryTimestampAuthority;
@@ -24,6 +26,7 @@ use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepositoryMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SpyAuditTrailGenerator;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -178,6 +181,33 @@ class SignSignatureEnvelopeServiceTest extends TestCase
         return $envelope;
     }
 
+    public function testThrowsWhenImpersonatingUser(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+    }
+
+    public function testThrowsWhenImpersonatingAccount(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(accountImpersonation: true));
+    }
+
+    private function assertDeniedWhileImpersonating(StubCurrentSessionImpersonationProvider $sessionImpersonation): void
+    {
+        $envelope = $this->envelope(2);
+        $events = count($this->spy->events());
+
+        try {
+            $this->sign(SignatureEnvelopeMother::tokenFor($envelope), $sessionImpersonation);
+            $this->fail('SigningWhileImpersonatingException was not thrown');
+        } catch (SigningWhileImpersonatingException) {
+        }
+
+        $this->assertCount($events, $this->spy->events());
+        $this->assertSame(SignatureEnvelopeStatus::Pending, $envelope->status());
+        $this->assertFalse($envelope->signerAt(1)?->isSigned());
+        $this->assertSame([], $this->generator->generated());
+    }
+
     private function tokenOfSecondTurn(SignatureEnvelope $envelope): string
     {
         $notified = array_values(array_filter(
@@ -191,13 +221,16 @@ class SignSignatureEnvelopeServiceTest extends TestCase
         return $notified[0]->token()->plainValue();
     }
 
-    private function sign(string $token): SignSignatureEnvelopeResponse
-    {
+    private function sign(
+        string $token,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): SignSignatureEnvelopeResponse {
         return (new SignSignatureEnvelopeService(
             $this->repository,
             $this->generator,
             $this->fileStorage,
             $this->timestampAuthority,
+            new ImpersonationGuard($sessionImpersonation),
             SignatureEnvelopeMother::APP_SECRET,
         ))(new SignSignatureEnvelopeRequest($token, 'He leído y acepto el contenido del documento.', SignatureEnvelopeMother::context()));
     }

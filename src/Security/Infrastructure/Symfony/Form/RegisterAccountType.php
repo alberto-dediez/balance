@@ -7,9 +7,11 @@ namespace App\Security\Infrastructure\Symfony\Form;
 use App\CarbonFootprint\Domain\Model\EmissionFactorGroup\EmissionFactorGroupId;
 use App\CarbonFootprint\Infrastructure\Symfony\Form\Type\EmissionFactorGroupChoiceType;
 use App\Security\Application\Account\Register\RegisterAccountRequest;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Shared\Infrastructure\Symfony\Form\DataTransformer\AggregateRootIdTransformer;
 use App\Shared\Infrastructure\Symfony\Form\Type\BooleanType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -36,9 +38,11 @@ class RegisterAccountType extends AbstractType
                 'label' => new TranslatableMessage('Grupo de coeficientes por defecto'),
                 'required' => false,
             ])
-            ->add('consultant', BooleanType::class, [
-                'label' => new TranslatableMessage('Es consultora'),
+            ->add('type', EnumType::class, [
+                'class' => AccountType::class,
+                'label' => new TranslatableMessage('Tipo de cuenta'),
                 'required' => true,
+                'choice_translation_domain' => 'accountType',
             ])
             ->add('distributor', BooleanType::class, [
                 'label' => new TranslatableMessage('Es distribuidora'),

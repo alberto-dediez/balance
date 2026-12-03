@@ -75,6 +75,7 @@ export default class extends Controller {
                 fontFamily: "inherit",
                 foreColor: "#adb0bb",
                 stacked: this.stackedValue,
+                redrawOnParentResize: false,
             },
             colors: colors,
             plotOptions: {
@@ -181,7 +182,43 @@ export default class extends Controller {
             };
         }
 
-        var chart = new ApexCharts(this.element, options);
-        chart.render();
+        this.renderedWidth = this.#chartWidth();
+        this.chart = new ApexCharts(this.element, options);
+        this.chart.render().then(() => this.#followParentWidth());
+    }
+
+    disconnect() {
+        clearTimeout(this.resizeTimer);
+        this.observer?.disconnect();
+        this.observer = null;
+        this.chart?.destroy();
+        this.chart = null;
+    }
+
+    #followParentWidth() {
+        if (!this.chart || !this.element.parentElement) {
+            return;
+        }
+
+        this.observer = new ResizeObserver(() => {
+            clearTimeout(this.resizeTimer);
+            this.resizeTimer = setTimeout(() => this.#redrawToWidth(), 200);
+        });
+        this.observer.observe(this.element.parentElement);
+    }
+
+    #redrawToWidth() {
+        const width = this.#chartWidth();
+
+        if (!this.chart || width === this.renderedWidth || width === 0) {
+            return;
+        }
+
+        this.renderedWidth = width;
+        this.chart.updateOptions({ chart: { width: width } }, true, false);
+    }
+
+    #chartWidth() {
+        return this.element.clientWidth;
     }
 }

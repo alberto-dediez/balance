@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\SignatureRequest\Register;
 
 use App\Security\Application\Action as SecurityAction;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureRequest\SignatureRequestAuthorizer;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
@@ -29,6 +30,7 @@ class RegisterSignatureRequestService implements CommandHandler
     public function __construct(
         private SignatureRequestRepository $signatureRequestRepository,
         private SignatureRequestAuthorizer $authorizer,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
         private bool $smsEnabled = false,
@@ -39,7 +41,10 @@ class RegisterSignatureRequestService implements CommandHandler
     {
         $id = SignatureRequestId::generate();
 
-        $this->authorizer->denyUnlessCanDoThat(new SignatureRequest(id: $id), SecurityAction::Register, $user);
+        $subject = new SignatureRequest(id: $id);
+
+        $this->authorizer->denyUnlessCanDoThat($subject, SecurityAction::Register, $user);
+        $this->impersonationGuard->denyWhileImpersonatingUser($subject, SecurityAction::Register);
 
         if (!$this->smsEnabled && NotificationChannel::Sms === $request->notificationChannel) {
             throw new SmsChannelNotEnabledException();

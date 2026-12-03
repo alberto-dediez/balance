@@ -19,5 +19,11 @@ class AccountConsultantStatusResponse
             example: true,
         )]
         public bool $consultant,
+        #[OA\Property(
+            type: 'string',
+            enum: ['Standard', 'Consultant'],
+            example: 'Consultant',
+        )]
+        public string $type,
     ) {}
 }

@@ -10,6 +10,7 @@ use App\Security\Application\SignatureEnvelope\VerifyOtp\VerifyEnvelopeOtpReques
 use App\Security\Application\SignatureEnvelope\VerifyOtp\VerifyEnvelopeOtpService;
 use App\Security\Domain\Model\SignatureEnvelope\SigningContext;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,8 @@ class OtpController extends AbstractController
 
         try {
             $otpResponse = $sendOtp(new SendEnvelopeOtpRequest(tokenPlainValue: $token, context: $this->context($request)));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         }
@@ -74,6 +77,8 @@ class OtpController extends AbstractController
         if ('resend' === $request->request->getString('action')) {
             try {
                 $otpResponse = $sendOtp(new SendEnvelopeOtpRequest(tokenPlainValue: $token, context: $this->context($request)));
+            } catch (SigningWhileImpersonatingException) {
+                return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
             } catch (SignatureTokenInvalidException) {
                 return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
             }
@@ -94,6 +99,8 @@ class OtpController extends AbstractController
                 otpCode: $request->request->getString('otp_code'),
                 context: $this->context($request),
             ));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         }

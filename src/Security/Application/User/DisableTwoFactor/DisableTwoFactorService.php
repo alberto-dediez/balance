@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\User\DisableTwoFactor;
 
 use App\Security\Application\Action;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\User\UserAuthorizer;
 use App\Security\Domain\Model\User\User;
 use App\Security\Domain\Model\User\UserRepository;
@@ -18,7 +19,7 @@ class DisableTwoFactorService implements CommandHandler
     use RegisterHandlerTrait;
     use CommandInvokeHandlerTrait;
 
-    public function __construct(private UserRepository $repository, private UserAuthorizer $authorizer) {}
+    public function __construct(private UserRepository $repository, private UserAuthorizer $authorizer, private ImpersonationGuard $impersonationGuard) {}
 
     public function __invoke(DisableTwoFactorRequest $request, User $performBy): DisableTwoFactorResponse
     {
@@ -29,6 +30,7 @@ class DisableTwoFactorService implements CommandHandler
         }
 
         $this->authorizer->denyUnlessCanDoThat($user, Action::Edit, $performBy);
+        $this->impersonationGuard->denyWhileImpersonatingUser($user, Action::Edit);
 
         $user->disableTwoFactor();
 

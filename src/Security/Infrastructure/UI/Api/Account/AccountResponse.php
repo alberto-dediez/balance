@@ -31,6 +31,12 @@ class AccountResponse
         public bool $consultant = false,
         #[OA\Property(
             type: 'string',
+            enum: ['Standard', 'Consultant'],
+            example: 'Standard',
+        )]
+        public string $type = 'Standard',
+        #[OA\Property(
+            type: 'string',
             example: '3f1a1b1e-1c9d-4f7a-9c1e-2b3c4d5e6f70',
             nullable: true,
         )]

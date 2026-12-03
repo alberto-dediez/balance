@@ -20,6 +20,7 @@ final class AccountRegistered extends DomainEvent
         private readonly ?EmissionFactorGroupId $emissionFactorGroupId = null,
         private readonly bool $consultant = false,
         private readonly bool $distributor = false,
+        private readonly ?AccountType $type = null,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -56,6 +57,11 @@ final class AccountRegistered extends DomainEvent
         return $this->distributor;
     }
 
+    public function type(): AccountType
+    {
+        return $this->type ?? AccountType::fromFlags(['consultant' => $this->consultant]);
+    }
+
     public function aggregateRootId(): AggregateRootId
     {
         return $this->accountId;
@@ -70,6 +76,7 @@ final class AccountRegistered extends DomainEvent
             'emissionFactorGroupId' => $this->emissionFactorGroupId instanceof EmissionFactorGroupId ? (string) $this->emissionFactorGroupId : null,
             'consultant' => $this->consultant,
             'distributor' => $this->distributor,
+            'type' => $this->type?->value,
         ];
     }
 
@@ -85,6 +92,7 @@ final class AccountRegistered extends DomainEvent
             emissionFactorGroupId: null !== ($payload['emissionFactorGroupId'] ?? null) ? new EmissionFactorGroupId($payload['emissionFactorGroupId']) : null,
             consultant: (bool) ($payload['consultant'] ?? false),
             distributor: (bool) ($payload['distributor'] ?? false),
+            type: isset($payload['type']) ? AccountType::from($payload['type']) : null,
             id: $id,
             occurredOn: $occurredOn,
         );

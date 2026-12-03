@@ -9,6 +9,7 @@ use App\Security\Domain\Model\Account\AccountFeature;
 use App\Security\Domain\Model\Account\AccountFilter;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\AccountRepository;
+use App\Security\Domain\Model\Account\AccountType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -98,9 +99,20 @@ class DoctrineAccountRepository implements AccountRepository
         if (null !== $filter->consultant) {
             $qb
                 ->andWhere(
-                    $qb->expr()->eq('a.consultant', ':consultant'),
+                    $filter->consultant
+                        ? $qb->expr()->eq('a.type', ':consultantType')
+                        : $qb->expr()->neq('a.type', ':consultantType'),
                 )
-                ->setParameter('consultant', $filter->consultant)
+                ->setParameter('consultantType', AccountType::Consultant->value)
+            ;
+        }
+
+        if ($filter->type instanceof AccountType) {
+            $qb
+                ->andWhere(
+                    $qb->expr()->eq('a.type', ':type'),
+                )
+                ->setParameter('type', $filter->type->value)
             ;
         }
 

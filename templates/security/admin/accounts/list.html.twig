@@ -3,6 +3,8 @@
 {% set page_title = 'Cuentas' | trans %}
 
 {% block table %}
+    {% set type_colors = {'Standard': 'secondary', 'Consultant': 'info'} %}
+
     {% set columns = [
         {
             'label': 'Nombre' | trans,
@@ -11,7 +13,7 @@
         }, {
             'label': 'Activa' | trans
         }, {
-            'label': 'Es consultora' | trans
+            'label': 'Tipo' | trans
         }, {
             'label': 'Consultora' | trans
         }, {
@@ -30,7 +32,9 @@
     <twig:List:Table :columns="columns" :elements="accounts" :bulkForm="bulkForm">
         <td>{{ element.name }}</td>
         <td>{{ element.active | show_field_value | trans }}</td>
-        <td>{{ element.consultant | show_field_value | trans }}</td>
+        <td>
+            <span class="badge bg-{{ type_colors[element.type.value] }}-subtle text-{{ type_colors[element.type.value] }}">{{ element.type.value | trans({}, 'accountType') }}</span>
+        </td>
         <td>{{ element.consultantAccountId ? element.consultantAccountId | account_name : '—' }}</td>
         <td>{{ element.distributor | show_field_value | trans }}</td>
         <td>{{ element.allowsApiTokens | show_field_value | trans }}</td>

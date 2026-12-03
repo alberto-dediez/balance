@@ -30,11 +30,11 @@ class RegisterAccountService implements CommandHandler
 
         $this->authorizer->denyUnlessCanDoThat($account, Action::Register, $user);
 
-        $account->register($request->name, $request->active, $request->emissionFactorGroupId, $request->consultant, $request->distributor);
+        $account->register($request->name, $request->active, $request->emissionFactorGroupId, $request->type, $request->distributor);
 
         $this->accountRepository->add($account);
 
-        return new RegisterAccountResponse($account->id(), $account->name(), $account->isActive(), $account->isConsultant(), $account->isDistributor());
+        return new RegisterAccountResponse($account->id(), $account->name(), $account->isActive(), $account->type(), $account->isDistributor());
     }
 
     public function isHandled(Command $command): bool

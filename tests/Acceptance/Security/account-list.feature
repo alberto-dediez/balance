@@ -43,3 +43,14 @@ Feature:
                 When I submit a form with "distributor:1" and button "list_accounts[filter]"
                 Then the response status should be 200
                 Then I see a table with 3 rows
+
+        Scenario: As admin I can filter accounts by type
+                Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+                Given account "TheConsultant" with id "444" is a consultant
+                Given account "Minotour" with id "1111" exists
+                When I am logged as "admin@dediez.software"
+                When I go to "/es/admin/accounts"
+                When I submit a form with "type:Consultant" and button "list_accounts[filter]"
+                Then the response status should be 200
+                Then I see a table with 3 rows
+                Then I see a text "TheConsultant"

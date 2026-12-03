@@ -8,6 +8,7 @@ use App\Security\Application\Account\ChangeConsultantStatus\ChangeConsultantStat
 use App\Security\Application\Account\ChangeConsultantStatus\ChangeConsultantStatusService;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\ConsultantHasAssignedAccountsException;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Infrastructure\Symfony\Security\LoggedUser;
 use Nelmio\ApiDocBundle\Attribute\Areas;
@@ -46,13 +47,14 @@ class AccountConsultantStatusController extends AbstractController
                 ),
                 $loggedUser(),
             );
-        } catch (ConsultantHasAssignedAccountsException $exception) {
+        } catch (ConsultantHasAssignedAccountsException|MultipleAccountTypesException $exception) {
             throw new ConflictHttpException($exception->getMessage(), $exception);
         }
 
         return $this->json(new AccountConsultantStatusResponse(
             accountId: (string) $response->accountId,
             consultant: $response->consultant,
+            type: $response->type->value,
         ));
     }
 }

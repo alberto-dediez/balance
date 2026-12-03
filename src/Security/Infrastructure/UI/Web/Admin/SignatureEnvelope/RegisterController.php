@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Infrastructure\UI\Web\Admin\SignatureEnvelope;
 
 use App\Security\Application\Action as SecurityAction;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\SignatureEnvelope\Register\RegisterEnvelopeSignerRequest;
 use App\Security\Application\SignatureEnvelope\Register\RegisterSignatureEnvelopeRequest;
 use App\Security\Application\SignatureEnvelope\Register\RegisterSignatureEnvelopeService;
@@ -41,10 +42,18 @@ class RegisterController extends AbstractController
         TranslatorInterface $translator,
         Request $request,
         FileUploader $fileUploader,
+        ImpersonationGuard $impersonationGuard,
     ): Response {
         $account = $loggedAccount();
+        $subject = new SignatureEnvelope(id: SignatureEnvelopeId::generate(), accountId: $account?->id());
 
-        $this->denyAccessUnlessGranted(SecurityAction::Register->value, new SignatureEnvelope(id: SignatureEnvelopeId::generate(), accountId: $account?->id()));
+        $this->denyAccessUnlessGranted(SecurityAction::Register->value, $subject);
+
+        try {
+            $impersonationGuard->denyWhileImpersonatingUser($subject, SecurityAction::Register);
+        } catch (UnauthorizedActionException $e) {
+            throw $this->createAccessDeniedException($e->getMessage());
+        }
 
         $form = $this->createForm(
             RegisterSignatureEnvelopeType::class,

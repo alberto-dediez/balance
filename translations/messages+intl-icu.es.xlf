@@ -14281,6 +14281,42 @@
         <source>Nueva conversación con el asistente</source>
         <target>Nueva conversación con el asistente</target>
       </trans-unit>
+      <trans-unit id="RMiGmh5" resname="Tipo de cuenta">
+        <source>Tipo de cuenta</source>
+        <target>Tipo de cuenta</target>
+      </trans-unit>
+      <trans-unit id="p09aoMx" resname="No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.">
+        <source>No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.</source>
+        <target>No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.</target>
+      </trans-unit>
+      <trans-unit id="z8PMDo0" resname="Una cuenta solo puede tener un tipo.">
+        <source>Una cuenta solo puede tener un tipo.</source>
+        <target>Una cuenta solo puede tener un tipo.</target>
+      </trans-unit>
+      <trans-unit id="eB0do5w" resname="La cuenta seleccionada no está marcada como consultora.">
+        <source>La cuenta seleccionada no está marcada como consultora.</source>
+        <target>La cuenta seleccionada no está marcada como consultora.</target>
+      </trans-unit>
+      <trans-unit id="wOUQzxa" resname="Una cuenta marcada como consultora no puede tener una consultora asignada.">
+        <source>Una cuenta marcada como consultora no puede tener una consultora asignada.</source>
+        <target>Una cuenta marcada como consultora no puede tener una consultora asignada.</target>
+      </trans-unit>
+      <trans-unit id="oyPEMIJ" resname="No puedes firmar mientras suplantas a otro usuario">
+        <source>No puedes firmar mientras suplantas a otro usuario</source>
+        <target>No puedes firmar mientras suplantas a otro usuario</target>
+      </trans-unit>
+      <trans-unit id="CyTvUfn" resname="Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.">
+        <source>Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.</source>
+        <target>Sal de la suplantación para continuar. La firma solo puede realizarla el firmante.</target>
+      </trans-unit>
+      <trans-unit id="zfw2YuR" resname="{impersonator} dejó de suplantar a {user}">
+        <source>{impersonator} dejó de suplantar a {user}</source>
+        <target>{impersonator} dejó de suplantar a {user}</target>
+      </trans-unit>
+      <trans-unit id="ActIt8f" resname="{impersonator} empezó a suplantar a {user}">
+        <source>{impersonator} empezó a suplantar a {user}</source>
+        <target>{impersonator} empezó a suplantar a {user}</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

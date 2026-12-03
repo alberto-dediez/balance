@@ -60,6 +60,7 @@ use App\Security\Application\User\Register\RegisterUserRequest;
 use App\Security\Application\User\Register\RegisterUserService;
 use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Domain\Model\User\User;
 use App\Security\Domain\Model\User\UserRepository;
@@ -525,7 +526,7 @@ class ImportLegacyBalanceCommand extends Command
 
             try {
                 $response = $this->registerAccount->__invoke(
-                    new RegisterAccountRequest(name: $name, active: $active, consultant: $decision->consultant),
+                    new RegisterAccountRequest(name: $name, active: $active, type: $decision->consultant ? AccountType::Consultant : AccountType::Standard),
                     $this->user,
                 );
 

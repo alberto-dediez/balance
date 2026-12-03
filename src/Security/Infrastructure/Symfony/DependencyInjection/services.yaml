@@ -7,6 +7,7 @@ parameters:
     app.signature_sms_enabled: '%env(bool:SIGNATURE_SMS_ENABLED)%'
     app.signature_whatsapp_enabled: '%env(bool:SIGNATURE_WHATSAPP_ENABLED)%'
     app.account_impersonation_enabled: '%env(bool:ACCOUNT_IMPERSONATION_ENABLED)%'
+    app.user_impersonator_roles: '%env(csv:USER_IMPERSONATOR_ROLES)%'
     app.sso_google_enabled: '%env(bool:SSO_GOOGLE_ENABLED)%'
     app.sso_microsoft_enabled: '%env(bool:SSO_MICROSOFT_ENABLED)%'
     app.sso_bioscore_enabled: '%env(bool:SSO_BIOSCORE_ENABLED)%'
@@ -51,6 +52,13 @@ services:
     App\Security\Application\Account\AccountFeaturesPolicy:
         tags:
             - { name: kernel.reset, method: reset }
+
+    App\Shared\Application\CurrentImpersonation\CurrentSessionImpersonationProvider:
+        alias: App\Security\Infrastructure\Symfony\Security\CurrentSessionImpersonation
+
+    App\Security\Application\User\UserImpersonationPolicy:
+        arguments:
+            $impersonatorRoles: '%app.user_impersonator_roles%'
 
     App\Security\Application\User\Register\RegisterUserService:
         arguments:

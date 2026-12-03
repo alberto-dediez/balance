@@ -6,10 +6,12 @@ namespace App\Security\Infrastructure\Symfony\Form;
 
 use App\Security\Application\Account\List\ListAccountsRequest;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Infrastructure\Symfony\Form\Type\ConsultantAccountChoiceType;
 use App\Shared\Infrastructure\Symfony\Form\BaseFilterType;
 use App\Shared\Infrastructure\Symfony\Form\DataTransformer\AggregateRootIdTransformer;
 use App\Shared\Infrastructure\Symfony\Form\Type\BooleanType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -29,10 +31,12 @@ class ListAccountsType extends BaseFilterType
                 'placeholder' => new TranslatableMessage('Todos los estados'),
                 'required' => false,
             ])
-            ->add('consultant', BooleanType::class, [
-                'label' => new TranslatableMessage('Es consultora'),
-                'placeholder' => new TranslatableMessage('Consultoras y no consultoras'),
+            ->add('type', EnumType::class, [
+                'class' => AccountType::class,
+                'label' => new TranslatableMessage('Tipo de cuenta'),
                 'required' => false,
+                'placeholder' => new TranslatableMessage('Todos los tipos'),
+                'choice_translation_domain' => 'accountType',
             ])
             ->add('consultantAccountId', ConsultantAccountChoiceType::class, [
                 'label' => new TranslatableMessage('Consultora'),

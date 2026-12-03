@@ -10,6 +10,7 @@ use App\Security\Application\SignatureEnvelope\View\ViewSignatureEnvelopeRequest
 use App\Security\Application\SignatureEnvelope\View\ViewSignatureEnvelopeService;
 use App\Security\Domain\Model\SignatureEnvelope\SigningContext;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,6 +47,8 @@ class ViewController extends AbstractController
         if (!$session->get($sessionKey)) {
             try {
                 $otpResponse = $sendOtp(new SendEnvelopeOtpRequest(tokenPlainValue: $token, context: $context));
+            } catch (SigningWhileImpersonatingException) {
+                return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
             } catch (SignatureTokenInvalidException) {
                 return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
             }
@@ -59,6 +62,8 @@ class ViewController extends AbstractController
 
         try {
             $response = $viewSignatureEnvelope(new ViewSignatureEnvelopeRequest(tokenPlainValue: $token, context: $context));
+        } catch (SigningWhileImpersonatingException) {
+            return $this->render('@security/public/sign/impersonating.html.twig', [], new Response('', Response::HTTP_FORBIDDEN));
         } catch (SignatureTokenInvalidException) {
             return $this->render('@security/public/signing/invalid.html.twig', [], new Response('', Response::HTTP_NOT_FOUND));
         }

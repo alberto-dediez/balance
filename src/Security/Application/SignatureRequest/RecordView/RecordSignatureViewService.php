@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Application\SignatureRequest\RecordView;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestRepository;
 use App\Security\Domain\Model\SignatureRequest\SignatureRequestStatus;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
@@ -13,12 +14,15 @@ class RecordSignatureViewService
 {
     public function __construct(
         private SignatureRequestRepository $repository,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
     ) {}
 
     public function __invoke(RecordSignatureViewRequest $request): RecordSignatureViewResponse
     {
+        $this->impersonationGuard->denySigningWhileImpersonating();
+
         $tokenHash = Token::hashFor($request->tokenPlainValue, $this->appSecret);
         $signatureRequest = $this->repository->findByToken($tokenHash);
 

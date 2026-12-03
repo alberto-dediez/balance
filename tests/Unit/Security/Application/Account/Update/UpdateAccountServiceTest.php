@@ -17,6 +17,7 @@ use App\Security\Domain\Model\Account\AccountFeaturesChanged;
 use App\Security\Domain\Model\Account\AccountNameChanged;
 use App\Security\Domain\Model\Account\AccountReportPermissionsChanged;
 use App\Security\Domain\Model\Account\AccountStatusChanged;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Domain\Model\Account\ConsultantCannotHaveConsultantException;
 use App\Security\Domain\Model\Account\ConsultantHasAssignedAccountsException;
 use App\Security\Domain\Model\User\Role;
@@ -256,7 +257,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            consultant: true,
+            type: AccountType::Consultant,
         );
 
         $result = $sut($request, $user);
@@ -290,7 +291,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            consultant: true,
+            type: AccountType::Consultant,
         );
 
         $result = $sut($request, $user);
@@ -322,7 +323,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            consultant: true,
+            type: AccountType::Consultant,
             consultantAccountId: $consultant->id(),
         );
 
@@ -351,6 +352,69 @@ class UpdateAccountServiceTest extends TestCase
         );
 
         $sut($request, $user);
+    }
+
+    public function testUseCaseUnmarksConsultantWithoutAssignedAccounts(): void
+    {
+        $repository = new InMemoryAccountRepository();
+
+        $consultant = AccountMother::consultantAccount();
+
+        $repository->add($consultant);
+
+        $sut = $this->createSUT($repository);
+
+        $request = new UpdateAccountRequest(
+            accountId: $consultant->id(),
+            name: $consultant->name(),
+            active: $consultant->isActive(),
+            type: AccountType::Standard,
+        );
+
+        $result = $sut($request, UserMother::adminUser());
+
+        $accountPersisted = $repository->find($result->accountId);
+
+        $this->assertNotNull($accountPersisted);
+        $this->assertSame(AccountType::Standard, $accountPersisted->type());
+        $this->assertFalse($accountPersisted->isConsultant());
+
+        $lastEvent = $this->spySubscriber->lastEvent();
+
+        $this->assertInstanceOf(AccountConsultantStatusChanged::class, $lastEvent);
+        $this->assertFalse($lastEvent->consultant());
+        $this->assertSame(AccountType::Standard, $lastEvent->type());
+    }
+
+    public function testOwnerCannotChangeType(): void
+    {
+        $repository = new InMemoryAccountRepository();
+
+        $account = AccountMother::fromName('MyAccount');
+
+        $repository->add($account);
+
+        $owner = UserMother::fromUsernameAndRoleAndAccount('owner@example.com', Role::Owner, $account->id(), $account);
+
+        $sut = $this->createSUT($repository);
+
+        $request = new UpdateAccountRequest(
+            accountId: $account->id(),
+            name: 'MyAccount',
+            active: true,
+            type: AccountType::Consultant,
+        );
+
+        try {
+            $sut($request, $owner);
+            $this->fail('UnauthorizedActionException was expected');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $accountPersisted = $repository->find($account->id());
+
+        $this->assertNotNull($accountPersisted);
+        $this->assertSame(AccountType::Standard, $accountPersisted->type());
     }
 
     public function testUnauthorizedAccess(): void

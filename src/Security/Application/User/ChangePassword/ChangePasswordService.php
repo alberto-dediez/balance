@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\User\ChangePassword;
 
 use App\Security\Application\Action;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\User\Register\PasswordHasher;
 use App\Security\Application\User\UserAuthorizer;
 use App\Security\Domain\Model\User\User;
@@ -19,7 +20,7 @@ class ChangePasswordService implements CommandHandler
     use RegisterHandlerTrait;
     use CommandInvokeHandlerTrait;
 
-    public function __construct(private UserRepository $repository, private PasswordHasher $passwordHasher, private UserAuthorizer $authorizer) {}
+    public function __construct(private UserRepository $repository, private PasswordHasher $passwordHasher, private UserAuthorizer $authorizer, private ImpersonationGuard $impersonationGuard) {}
 
     public function __invoke(ChangePasswordRequest $request, User $performBy): ChangePasswordResponse
     {
@@ -30,6 +31,7 @@ class ChangePasswordService implements CommandHandler
         }
 
         $this->authorizer->denyUnlessCanDoThat($user, Action::Edit, $performBy);
+        $this->impersonationGuard->denyWhileImpersonatingUser($user, Action::Edit);
 
         $hashedPassword = $this->passwordHasher->hashPassword($request->password);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\User\DisableTwoFactor;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Application\User\DisableTwoFactor\DisableTwoFactorRequest;
 use App\Security\Application\User\DisableTwoFactor\DisableTwoFactorService;
@@ -17,6 +18,7 @@ use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryUserRepo
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Application\User\UserAuthorizerMother;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -94,11 +96,36 @@ class DisableTwoFactorServiceTest extends TestCase
         $this->createSUT($repository)(new DisableTwoFactorRequest($user->id()), UserMother::fromUsername('other@dediez.software'));
     }
 
-    private function createSUT(InMemoryUserRepository $repository, ?UserAuthorizer $authorizer = null): DisableTwoFactorService
+    public function testDeniedWhileImpersonatingUser(): void
     {
+        $repository = new InMemoryUserRepository();
+        $user = UserMother::withTwoFactorMethod('user@dediez.software', TwoFactorMethod::Totp);
+        $repository->add($user);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        $sut = $this->createSUT($repository, sessionImpersonation: new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+
+        try {
+            $sut(new DisableTwoFactorRequest($user->id()), $user);
+            $this->fail('UnauthorizedActionException was not thrown');
+        } catch (UnauthorizedActionException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertEquals(TwoFactorMethod::Totp, $repository->find($user->id())?->twoFactorMethod());
+    }
+
+    private function createSUT(
+        InMemoryUserRepository $repository,
+        ?UserAuthorizer $authorizer = null,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): DisableTwoFactorService {
         return new DisableTwoFactorService(
             repository: $repository,
             authorizer: $authorizer ?? UserAuthorizerMother::create(),
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
         );
     }
 }

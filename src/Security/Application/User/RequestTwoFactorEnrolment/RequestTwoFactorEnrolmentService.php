@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security\Application\User\RequestTwoFactorEnrolment;
 
 use App\Security\Application\Action;
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\User\UserAuthorizer;
 use App\Security\Domain\Model\User\TotpAuthenticator;
 use App\Security\Domain\Model\User\TwoFactorMethod;
@@ -24,6 +25,7 @@ class RequestTwoFactorEnrolmentService implements CommandHandler
         private UserRepository $repository,
         private UserAuthorizer $authorizer,
         private TotpAuthenticator $totp,
+        private ImpersonationGuard $impersonationGuard,
         private string $issuer = '',
     ) {}
 
@@ -36,6 +38,7 @@ class RequestTwoFactorEnrolmentService implements CommandHandler
         }
 
         $this->authorizer->denyUnlessCanDoThat($user, Action::Edit, $performBy);
+        $this->impersonationGuard->denyWhileImpersonatingUser($user, Action::Edit);
 
         if (TwoFactorMethod::Email === $request->method) {
             $user->enableTwoFactorByEmail();

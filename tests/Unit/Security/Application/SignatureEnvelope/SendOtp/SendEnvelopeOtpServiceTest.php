@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureEnvelope\SendOtp;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\Signature\OtpChannelResolver;
 use App\Security\Application\SignatureEnvelope\SendOtp\SendEnvelopeOtpRequest;
 use App\Security\Application\SignatureEnvelope\SendOtp\SendEnvelopeOtpResponse;
@@ -14,12 +15,14 @@ use App\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeOtpRequested;
 use App\Security\Domain\Model\SignatureRequest\NotificationChannel;
 use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use App\Security\Domain\Model\SignatureRequest\Token;
 use App\Security\Domain\Model\User\UserId;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemorySignatureEnvelopeRepository;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureEnvelope\SignatureEnvelopeRepositoryMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -134,9 +137,37 @@ class SendEnvelopeOtpServiceTest extends TestCase
         $this->send(SignatureEnvelopeMother::tokenFor($envelope));
     }
 
-    private function send(string $token, bool $smsEnabled = false): SendEnvelopeOtpResponse
+    public function testThrowsWhenImpersonatingUser(): void
     {
-        return (new SendEnvelopeOtpService($this->repository, new OtpChannelResolver($smsEnabled), SignatureEnvelopeMother::APP_SECRET))(
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+    }
+
+    public function testThrowsWhenImpersonatingAccount(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(accountImpersonation: true));
+    }
+
+    private function assertDeniedWhileImpersonating(StubCurrentSessionImpersonationProvider $sessionImpersonation): void
+    {
+        $envelope = $this->add(SignatureEnvelopeMother::registered(2));
+        $events = count($this->spy->events());
+
+        try {
+            $this->send(SignatureEnvelopeMother::tokenFor($envelope), sessionImpersonation: $sessionImpersonation);
+            $this->fail('SigningWhileImpersonatingException was not thrown');
+        } catch (SigningWhileImpersonatingException) {
+        }
+
+        $this->assertCount($events, $this->spy->events());
+        $this->assertNull($envelope->signerAt(1)?->otpChallenge());
+    }
+
+    private function send(
+        string $token,
+        bool $smsEnabled = false,
+        StubCurrentSessionImpersonationProvider $sessionImpersonation = new StubCurrentSessionImpersonationProvider(),
+    ): SendEnvelopeOtpResponse {
+        return (new SendEnvelopeOtpService($this->repository, new OtpChannelResolver($smsEnabled), new ImpersonationGuard($sessionImpersonation), SignatureEnvelopeMother::APP_SECRET))(
             new SendEnvelopeOtpRequest($token, SignatureEnvelopeMother::context()),
         );
     }

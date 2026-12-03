@@ -6,6 +6,8 @@ namespace App\Security\Infrastructure\UI\Api\Account;
 
 use App\Security\Application\Account\Register\RegisterAccountRequest;
 use App\Security\Application\Account\Register\RegisterAccountService;
+use App\Security\Domain\Model\Account\AccountType;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use App\Security\Domain\Model\User\Role;
 use App\Security\Infrastructure\Symfony\Security\LoggedUser;
 use Nelmio\ApiDocBundle\Attribute\Areas;
@@ -14,6 +16,7 @@ use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/accounts', name: 'api_accounts_register', methods: ['POST'])]
@@ -28,19 +31,33 @@ class RegisterController extends AbstractController
 {
     public function __invoke(
         #[MapRequestPayload()]
-        RegisterAccountRequest $request,
+        RegisterAccountApiRequest $request,
         RegisterAccountService $register,
         LoggedUser $loggedUser,
     ): JsonResponse {
         $this->denyAccessUnlessGranted(Role::Admin->value);
 
-        $response = $register($request, $loggedUser());
+        try {
+            $type = AccountType::fromFlags(['consultant' => $request->consultant]);
+        } catch (MultipleAccountTypesException $exception) {
+            throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
+        }
+
+        $response = $register(
+            new RegisterAccountRequest(
+                name: $request->name,
+                active: $request->active,
+                type: $type,
+            ),
+            $loggedUser(),
+        );
 
         return $this->json(new AccountResponse(
             accountId: $response->accountId->__toString(),
             name: $response->name,
             active: $response->active,
-            consultant: $response->consultant,
+            consultant: AccountType::Consultant === $response->type,
+            type: $response->type->value,
         ));
     }
 }

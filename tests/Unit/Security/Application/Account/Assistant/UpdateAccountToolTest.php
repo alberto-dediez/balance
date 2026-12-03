@@ -10,6 +10,7 @@ use App\Security\Application\Account\Update\UpdateAccountService;
 use App\Security\Application\Account\View\ViewAccountService;
 use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryAccountRepository;
 use App\Shared\Application\Assistant\InvalidToolArgumentsException;
 use App\Shared\Application\Assistant\ToolArguments;
@@ -74,6 +75,43 @@ class UpdateAccountToolTest extends TestCase
         $this->assertSame('Acme', $this->account->name());
         $this->assertFalse($this->account->isActive());
         $this->assertTrue($this->account->allowsApiTokens());
+    }
+
+    public function testRenamingAConsultantKeepsItsType(): void
+    {
+        $consultant = AccountMother::consultantAccount();
+        $this->accounts->add($consultant);
+
+        $this->sut->execute($this->arguments(['accountId' => (string) $consultant->id(), 'name' => 'Consultora SL']), UserMother::adminUser(), $this->context());
+
+        $this->assertSame('Consultora SL', $consultant->name());
+        $this->assertSame(AccountType::Consultant, $consultant->type());
+    }
+
+    public function testRenamingAConsultantWithAssignedAccountsKeepsItsType(): void
+    {
+        $consultant = AccountMother::consultantAccount();
+        $this->accounts->add($consultant);
+        $this->accounts->add(AccountMother::fromNameWithConsultant('Assigned', $consultant->id()));
+
+        $this->sut->execute($this->arguments(['accountId' => (string) $consultant->id(), 'name' => 'Consultora SL']), UserMother::adminUser(), $this->context());
+
+        $this->assertSame('Consultora SL', $consultant->name());
+        $this->assertSame(AccountType::Consultant, $consultant->type());
+    }
+
+    public function testRenamingAnAccountKeepsItsAssignedConsultant(): void
+    {
+        $consultant = AccountMother::consultantAccount();
+        $account = AccountMother::fromNameWithConsultant('Assigned', $consultant->id());
+        $this->accounts->add($consultant);
+        $this->accounts->add($account);
+
+        $this->sut->execute($this->arguments(['accountId' => (string) $account->id(), 'name' => 'Assigned SL']), UserMother::adminUser(), $this->context());
+
+        $this->assertSame('Assigned SL', $account->name());
+        $this->assertNotNull($account->consultantAccountId());
+        $this->assertTrue($consultant->id()->equals($account->consultantAccountId()));
     }
 
     public function testRequiresSomeField(): void

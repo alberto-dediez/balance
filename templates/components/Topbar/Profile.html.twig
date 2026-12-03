@@ -35,36 +35,38 @@
                 </div>
             </a>
 
-            <a href="{{ path('profile_change_password') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
-                <span class="d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded round">
-                   <twig:Icon name="solar:lock-password-line-duotone" size="lg" />
-                </span>
-                <div class="w-75 v-middle ps-3">
-                    <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Cambiar contraseña{%- endtrans %}</h5>
-                    <span class="fs-2 d-block text-body-warning">{% trans -%}Actualizar mi contraseña{%- endtrans %}</span>
-                </div>
-            </a>
-
-            <a href="{{ path('profile_two_factor') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
-                <span class="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded round">
-                   <twig:Icon name="solar:shield-check-line-duotone" size="lg" />
-                </span>
-                <div class="w-75 v-middle ps-3">
-                    <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Segundo factor{%- endtrans %}</h5>
-                    <span class="fs-2 d-block text-body-secondary">{% trans -%}Verificación en dos pasos{%- endtrans %}</span>
-                </div>
-            </a>
-
-            {% if can_have_api_tokens() %}
-                <a href="{{ path('profile_api_tokens') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
-                    <span class="d-flex align-items-center justify-content-center bg-info-subtle text-info rounded round">
-                       <twig:Icon name="solar:key-square-2-line-duotone" size="lg" />
+            {% if not is_granted('IS_IMPERSONATOR') %}
+                <a href="{{ path('profile_change_password') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
+                    <span class="d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded round">
+                       <twig:Icon name="solar:lock-password-line-duotone" size="lg" />
                     </span>
                     <div class="w-75 v-middle ps-3">
-                        <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Tokens de API{%- endtrans %}</h5>
-                        <span class="fs-2 d-block text-body-secondary">{% trans -%}Acceso a la API sin contraseña{%- endtrans %}</span>
+                        <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Cambiar contraseña{%- endtrans %}</h5>
+                        <span class="fs-2 d-block text-body-warning">{% trans -%}Actualizar mi contraseña{%- endtrans %}</span>
                     </div>
                 </a>
+
+                <a href="{{ path('profile_two_factor') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
+                    <span class="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded round">
+                       <twig:Icon name="solar:shield-check-line-duotone" size="lg" />
+                    </span>
+                    <div class="w-75 v-middle ps-3">
+                        <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Segundo factor{%- endtrans %}</h5>
+                        <span class="fs-2 d-block text-body-secondary">{% trans -%}Verificación en dos pasos{%- endtrans %}</span>
+                    </div>
+                </a>
+
+                {% if can_have_api_tokens() %}
+                    <a href="{{ path('profile_api_tokens') }}" class="py-8 px-7 mt-8 d-flex align-items-center">
+                        <span class="d-flex align-items-center justify-content-center bg-info-subtle text-info rounded round">
+                           <twig:Icon name="solar:key-square-2-line-duotone" size="lg" />
+                        </span>
+                        <div class="w-75 v-middle ps-3">
+                            <h5 class="mb-1 fs-3 fw-medium">{% trans -%}Tokens de API{%- endtrans %}</h5>
+                            <span class="fs-2 d-block text-body-secondary">{% trans -%}Acceso a la API sin contraseña{%- endtrans %}</span>
+                        </div>
+                    </a>
+                {% endif %}
             {% endif %}
 
             <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#keyboard-shortcuts" class="py-8 px-7 mt-8 d-flex align-items-center">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Application\SignatureRequest\SendOtp;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Application\Signature\OtpChannelResolver;
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpRequest;
 use App\Security\Application\SignatureRequest\SendOtp\SendOtpService;
@@ -13,9 +14,11 @@ use App\Security\Domain\Model\SignatureRequest\OtpChallenge;
 use App\Security\Domain\Model\SignatureRequest\SignatureOtpRequested;
 use App\Security\Domain\Model\SignatureRequest\SignatureProof;
 use App\Security\Domain\Model\SignatureRequest\SignatureTokenInvalidException;
+use App\Security\Domain\Model\SignatureRequest\SigningWhileImpersonatingException;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestMother;
 use App\Tests\Unit\Security\Domain\Model\SignatureRequest\SignatureRequestRepositoryMother;
+use App\Tests\Unit\Shared\Application\CurrentImpersonation\StubCurrentSessionImpersonationProvider;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 
@@ -38,7 +41,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
 
         $response = $sut(new SendOtpRequest(
             tokenPlainValue: $token->plainValue(),
@@ -72,7 +75,7 @@ class SendOtpServiceTest extends TestCase
         DomainEventPublisher::instance()->reset();
         $this->spy = new SpyDomainEventSubscriber();
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
 
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
@@ -100,7 +103,7 @@ class SendOtpServiceTest extends TestCase
         DomainEventPublisher::instance()->reset();
         $this->spy = new SpyDomainEventSubscriber();
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
 
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
@@ -123,7 +126,7 @@ class SendOtpServiceTest extends TestCase
         DomainEventPublisher::instance()->reset();
         $this->spy = new SpyDomainEventSubscriber();
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertNull($this->spy->lastEvent(), 'No debería generarse un nuevo OTP si ya existe uno válido');
@@ -142,7 +145,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertStringStartsWith('a', $response->maskedDestination);
@@ -155,7 +158,7 @@ class SendOtpServiceTest extends TestCase
         $this->expectException(SignatureTokenInvalidException::class);
 
         $repository = SignatureRequestRepositoryMother::inMemory();
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
 
         $sut(new SendOtpRequest(tokenPlainValue: 'nonexistent-token'));
     }
@@ -170,7 +173,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
     }
 
@@ -184,7 +187,7 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
         $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
     }
 
@@ -195,9 +198,46 @@ class SendOtpServiceTest extends TestCase
         $token = $signatureRequest->token();
         $repository->add($signatureRequest);
 
-        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), appSecret: self::APP_SECRET);
+        $sut = new SendOtpService(repository: $repository, channelResolver: new OtpChannelResolver(), impersonationGuard: new ImpersonationGuard(new StubCurrentSessionImpersonationProvider()), appSecret: self::APP_SECRET);
         $response = $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue()));
 
         $this->assertTrue($signatureRequest->id()->equals($response->signatureRequestId));
+    }
+
+    public function testThrowsWhenImpersonatingUser(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(impersonatingUser: true));
+    }
+
+    public function testThrowsWhenImpersonatingAccount(): void
+    {
+        $this->assertDeniedWhileImpersonating(new StubCurrentSessionImpersonationProvider(accountImpersonation: true));
+    }
+
+    private function assertDeniedWhileImpersonating(StubCurrentSessionImpersonationProvider $sessionImpersonation): void
+    {
+        $repository = SignatureRequestRepositoryMother::inMemory();
+        $signatureRequest = SignatureRequestMother::registeredSignatureRequest();
+        $token = $signatureRequest->token();
+        $repository->add($signatureRequest);
+
+        DomainEventPublisher::instance()->reset();
+        $this->spy = new SpyDomainEventSubscriber();
+
+        $sut = new SendOtpService(
+            repository: $repository,
+            channelResolver: new OtpChannelResolver(),
+            impersonationGuard: new ImpersonationGuard($sessionImpersonation),
+            appSecret: self::APP_SECRET,
+        );
+
+        try {
+            $sut(new SendOtpRequest(tokenPlainValue: $token->plainValue(), signerIp: '127.0.0.1'));
+            $this->fail('SigningWhileImpersonatingException was not thrown');
+        } catch (SigningWhileImpersonatingException) {
+        }
+
+        $this->assertSame([], $this->spy->events());
+        $this->assertNull($signatureRequest->otpChallenge());
     }
 }

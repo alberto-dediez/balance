@@ -53,7 +53,7 @@ class NodeListerTest extends TestCase
     {
         return new RoleHierarchy([
             Role::Admin->value => [Role::User->value],
-            Role::SuperAdmin->value => [Role::Admin->value, 'ROLE_ALLOWED_TO_SWITCH'],
+            Role::SuperAdmin->value => [Role::Admin->value],
         ]);
     }
 

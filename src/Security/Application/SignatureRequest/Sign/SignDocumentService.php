@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security\Application\SignatureRequest\Sign;
 
+use App\Security\Application\Impersonation\ImpersonationGuard;
 use App\Security\Domain\Model\SignatureRequest\DocumentModifiedException;
 use App\Security\Domain\Model\SignatureRequest\DocumentReference;
 use App\Security\Domain\Model\SignatureRequest\PdfSigner;
@@ -21,12 +22,15 @@ class SignDocumentService
         private SignatureRequestRepository $repository,
         private PdfSigner $pdfSigner,
         private SignatureFileStorage $fileStorage,
+        private ImpersonationGuard $impersonationGuard,
         #[\SensitiveParameter]
         private string $appSecret = '',
     ) {}
 
     public function __invoke(SignDocumentRequest $request): SignDocumentResponse
     {
+        $this->impersonationGuard->denySigningWhileImpersonating();
+
         $tokenHash = Token::hashFor($request->tokenPlainValue, $this->appSecret);
         $signatureRequest = $this->repository->findByToken($tokenHash);
 

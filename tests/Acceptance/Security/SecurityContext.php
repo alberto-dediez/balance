@@ -1267,6 +1267,56 @@ final class SecurityContext implements Context
         }
     }
 
+    #[Then('an event :eventName is recorded for user :username')]
+    public function anEventIsRecordedForUser(string $eventName, string $username): void
+    {
+        $user = $this->getUserRepository()->findByUsername($username);
+
+        Assert::assertNotNull($user);
+
+        $events = $this->getRecordedEventRepository()->findByFilter(new RecordedEventFilter(
+            eventName: $eventName,
+            aggregateRootId: (string) $user->id(),
+        ));
+
+        Assert::assertNotEmpty($events, sprintf('No se registró ningún evento "%s" de "%s"', $eventName, $username));
+    }
+
+    #[Then('the event :eventName of user :username is recorded by :author without impersonation')]
+    public function theEventOfUserIsRecordedByWithoutImpersonation(string $eventName, string $username, string $author): void
+    {
+        $user = $this->getUserRepository()->findByUsername($username);
+        $authorUser = $this->getUserRepository()->findByUsername($author);
+
+        Assert::assertNotNull($user);
+        Assert::assertNotNull($authorUser);
+
+        $events = $this->getRecordedEventRepository()->findByFilter(new RecordedEventFilter(
+            eventName: $eventName,
+            aggregateRootId: (string) $user->id(),
+        ));
+
+        Assert::assertNotEmpty($events, sprintf('No se registró ningún evento "%s" de "%s"', $eventName, $username));
+
+        foreach ($events as $event) {
+            Assert::assertEquals($authorUser->id(), $event->userId());
+            Assert::assertFalse($event->isImpersonated());
+        }
+    }
+
+    #[When('I send a POST request to :path with :data')]
+    public function iSendAPostRequestToWith(string $path, string $data): void
+    {
+        $parameters = [];
+
+        foreach (explode(',', $data) as $pair) {
+            [$key, $value] = explode(':', $pair, 2);
+            $parameters[trim($key)] = trim($value);
+        }
+
+        $this->client->requestWithFiles('POST', $path, $parameters);
+    }
+
     #[Given('email log with id :id to :email exists')]
     public function emailLogWithIdToExists(string $id, string $email): void
     {

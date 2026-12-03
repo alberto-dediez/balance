@@ -9,6 +9,7 @@ use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountFeatures;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\AccountReportPermissions;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Tests\Unit\CarbonFootprint\Domain\Model\EmissionFactorGroup\EmissionFactorGroupMother;
 
 class AccountMother
@@ -41,7 +42,7 @@ class AccountMother
     public static function consultantAccount(): Account
     {
         $account = new Account(AccountId::generate());
-        $account->register('consultant-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), true);
+        $account->register('consultant-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), AccountType::Consultant);
 
         return $account;
     }
@@ -49,7 +50,7 @@ class AccountMother
     public static function consultantAccountFromNameAndId(string $name, string $id): Account
     {
         $account = new Account(new AccountId($id));
-        $account->register($name, true, EmissionFactorGroupMother::default()->id(), true);
+        $account->register($name, true, EmissionFactorGroupMother::default()->id(), AccountType::Consultant);
 
         return $account;
     }
@@ -57,7 +58,7 @@ class AccountMother
     public static function distributorAccount(): Account
     {
         $account = new Account(AccountId::generate());
-        $account->register('distributor-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), false, true);
+        $account->register('distributor-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
 
         return $account;
     }
@@ -65,7 +66,7 @@ class AccountMother
     public static function distributorAccountFromNameAndId(string $name, string $id): Account
     {
         $account = new Account(new AccountId($id));
-        $account->register($name, true, EmissionFactorGroupMother::default()->id(), false, true);
+        $account->register($name, true, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
 
         return $account;
     }
@@ -73,7 +74,7 @@ class AccountMother
     public static function inactiveDistributorAccountFromNameAndId(string $name, string $id): Account
     {
         $account = new Account(new AccountId($id));
-        $account->register($name, false, EmissionFactorGroupMother::default()->id(), false, true);
+        $account->register($name, false, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
 
         return $account;
     }
