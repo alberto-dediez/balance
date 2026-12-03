@@ -3973,6 +3973,26 @@
         <source>Nueva conversación con el asistente</source>
         <target>New assistant conversation</target>
       </trans-unit>
+      <trans-unit id="RMiGmh5" resname="Tipo de cuenta">
+        <source>Tipo de cuenta</source>
+        <target>Account type</target>
+      </trans-unit>
+      <trans-unit id="p09aoMx" resname="No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.">
+        <source>No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.</source>
+        <target>You cannot change the type of this account because it is a consultancy with assigned accounts.</target>
+      </trans-unit>
+      <trans-unit id="z8PMDo0" resname="Una cuenta solo puede tener un tipo.">
+        <source>Una cuenta solo puede tener un tipo.</source>
+        <target>An account can only have one type.</target>
+      </trans-unit>
+      <trans-unit id="eB0do5w" resname="La cuenta seleccionada no está marcada como consultora.">
+        <source>La cuenta seleccionada no está marcada como consultora.</source>
+        <target>The selected account is not marked as a consultant.</target>
+      </trans-unit>
+      <trans-unit id="wOUQzxa" resname="Una cuenta marcada como consultora no puede tener una consultora asignada.">
+        <source>Una cuenta marcada como consultora no puede tener una consultora asignada.</source>
+        <target>An account marked as a consultant cannot have a consultant assigned.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

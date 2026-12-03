@@ -22,7 +22,7 @@ class Account implements \Stringable
         array $events = [],
         protected \DateTimeImmutable $registeredAt = new \DateTimeImmutable('NOW'),
         protected ?\DateTimeImmutable $removedAt = null,
-        protected bool $consultant = false,
+        protected AccountType $type = AccountType::Standard,
         protected ?AccountId $consultantAccountId = null,
         protected bool $apiTokensEnabled = false,
     ) {
@@ -64,9 +64,14 @@ class Account implements \Stringable
         return $this->removedAt;
     }
 
+    public function type(): AccountType
+    {
+        return $this->type;
+    }
+
     public function isConsultant(): bool
     {
-        return $this->consultant;
+        return AccountType::Consultant === $this->type;
     }
 
     public function consultantAccountId(): ?AccountId
@@ -74,14 +79,15 @@ class Account implements \Stringable
         return $this->consultantAccountId;
     }
 
-    public function register(string $name, bool $active, bool $consultant = false): void
+    public function register(string $name, bool $active, AccountType $type = AccountType::Standard): void
     {
         $this->recordApplyAndPublish(
             new AccountRegistered(
                 accountId: $this->id(),
                 name: $name,
                 active: $active,
-                consultant: $consultant,
+                consultant: AccountType::Consultant === $type,
+                type: $type,
             ),
         );
     }
@@ -108,6 +114,12 @@ class Account implements \Stringable
 
     public function changeConsultantStatus(bool $consultant): void
     {
+        $target = $this->type->withFlag('consultant', $consultant);
+
+        if ($target === $this->type) {
+            return;
+        }
+
         if ($consultant && $this->consultantAccountId instanceof AccountId) {
             throw new ConsultantCannotHaveConsultantException($this->id());
         }
@@ -116,13 +128,35 @@ class Account implements \Stringable
             new AccountConsultantStatusChanged(
                 accountId: $this->id(),
                 consultant: $consultant,
+                type: $target,
             ),
         );
     }
 
+    public function changeType(AccountType $type): void
+    {
+        if ($type === $this->type) {
+            return;
+        }
+
+        if (AccountType::Consultant === $type && $this->consultantAccountId instanceof AccountId) {
+            throw new ConsultantCannotHaveConsultantException($this->id());
+        }
+
+        match ($this->type) {
+            AccountType::Consultant => $this->changeConsultantStatus(false),
+            AccountType::Standard => null,
+        };
+
+        match ($type) {
+            AccountType::Consultant => $this->changeConsultantStatus(true),
+            AccountType::Standard => null,
+        };
+    }
+
     public function changeConsultant(?AccountId $consultantAccountId): void
     {
-        if ($consultantAccountId instanceof AccountId && $this->consultant) {
+        if ($consultantAccountId instanceof AccountId && $this->isConsultant()) {
             throw new ConsultantCannotHaveConsultantException($this->id());
         }
 
@@ -157,7 +191,7 @@ class Account implements \Stringable
     {
         $this->name = $event->name();
         $this->active = $event->active();
-        $this->consultant = $event->consultant();
+        $this->type = $event->type();
 
         $this->registeredAt = $event->occurredOn();
     }
@@ -174,7 +208,7 @@ class Account implements \Stringable
 
     public function applyAccountConsultantStatusChanged(AccountConsultantStatusChanged $event): void
     {
-        $this->consultant = $event->consultant();
+        $this->type = $event->type();
     }
 
     public function applyAccountConsultantChanged(AccountConsultantChanged $event): void

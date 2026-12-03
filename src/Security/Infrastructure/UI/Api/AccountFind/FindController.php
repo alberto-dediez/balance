@@ -46,6 +46,7 @@ class FindController extends AbstractController
             name: $account->name(),
             active: $account->isActive(),
             consultant: $account->isConsultant(),
+            type: $account->type()->value,
             consultantAccountId: null === $consultantAccountId ? null : (string) $consultantAccountId,
         ));
     }

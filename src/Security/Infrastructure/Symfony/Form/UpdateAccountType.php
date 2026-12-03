@@ -6,10 +6,12 @@ namespace App\Security\Infrastructure\Symfony\Form;
 
 use App\Security\Application\Account\Update\UpdateAccountRequest;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Infrastructure\Symfony\Form\Type\ConsultantAccountChoiceType;
 use App\Shared\Infrastructure\Symfony\Form\DataTransformer\AggregateRootIdTransformer;
 use App\Shared\Infrastructure\Symfony\Form\Type\BooleanType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -32,9 +34,11 @@ class UpdateAccountType extends AbstractType
                 'label' => new TranslatableMessage('Activa'),
                 'required' => true,
             ])
-            ->add('consultant', BooleanType::class, [
-                'label' => new TranslatableMessage('Es consultora'),
+            ->add('type', EnumType::class, [
+                'class' => AccountType::class,
+                'label' => new TranslatableMessage('Tipo de cuenta'),
                 'required' => true,
+                'choice_translation_domain' => 'accountType',
             ])
             ->add('consultantAccountId', ConsultantAccountChoiceType::class, [
                 'label' => new TranslatableMessage('Consultora'),

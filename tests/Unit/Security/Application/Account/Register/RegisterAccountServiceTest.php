@@ -8,6 +8,7 @@ use App\Security\Application\Account\Register\RegisterAccountRequest;
 use App\Security\Application\Account\Register\RegisterAccountService;
 use App\Security\Application\UnauthorizedActionException;
 use App\Security\Domain\Model\Account\AccountRegistered;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Infrastructure\Persistence\InMemory\Repository\InMemoryAccountRepository;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Security\Application\Account\AccountAuthorizerMother;
@@ -54,6 +55,27 @@ class RegisterAccountServiceTest extends TestCase
         $this->assertTrue($lastEvent instanceof AccountRegistered);
         $this->assertEquals('Company ABC', $lastEvent->name());
         $this->assertTrue($accountPersisted->id()->equals($lastEvent->accountId()));
+    }
+
+    public function testUseCaseRegistersConsultant(): void
+    {
+        $repository = new InMemoryAccountRepository();
+
+        $sut = $this->createSUT($repository);
+
+        $request = new RegisterAccountRequest(
+            name: 'Company ABC',
+            active: true,
+            type: AccountType::Consultant,
+        );
+
+        $result = $sut($request, UserMother::adminUser());
+
+        $accountPersisted = $repository->find($result->accountId);
+
+        $this->assertSame(AccountType::Consultant, $result->type);
+        $this->assertNotNull($accountPersisted);
+        $this->assertTrue($accountPersisted->isConsultant());
     }
 
     public function testUnauthorizedAccess(): void

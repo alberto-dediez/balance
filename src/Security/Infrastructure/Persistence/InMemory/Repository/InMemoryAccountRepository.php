@@ -8,6 +8,7 @@ use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountFilter;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\AccountRepository;
+use App\Security\Domain\Model\Account\AccountType;
 use Symfony\Component\DependencyInjection\Attribute\When;
 
 #[When(env: 'test')]
@@ -85,6 +86,10 @@ class InMemoryAccountRepository implements AccountRepository
             }
 
             if (null !== $filter->consultant && $filter->consultant !== $account->isConsultant()) {
+                continue;
+            }
+
+            if ($filter->type instanceof AccountType && $filter->type !== $account->type()) {
                 continue;
             }
 

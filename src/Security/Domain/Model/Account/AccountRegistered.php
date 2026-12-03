@@ -17,6 +17,7 @@ final class AccountRegistered extends DomainEvent
         private readonly string $name,
         private readonly bool $active,
         private readonly bool $consultant = false,
+        private readonly ?AccountType $type = null,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -43,6 +44,11 @@ final class AccountRegistered extends DomainEvent
         return $this->consultant;
     }
 
+    public function type(): AccountType
+    {
+        return $this->type ?? AccountType::fromFlags(['consultant' => $this->consultant]);
+    }
+
     public function aggregateRootId(): AggregateRootId
     {
         return $this->accountId;
@@ -55,6 +61,7 @@ final class AccountRegistered extends DomainEvent
             'name' => $this->name,
             'active' => $this->active,
             'consultant' => $this->consultant,
+            'type' => $this->type?->value,
         ];
     }
 
@@ -68,6 +75,7 @@ final class AccountRegistered extends DomainEvent
             name: $payload['name'],
             active: $payload['active'],
             consultant: (bool) ($payload['consultant'] ?? false),
+            type: isset($payload['type']) ? AccountType::from($payload['type']) : null,
             id: $id,
             occurredOn: $occurredOn,
         );

@@ -15,7 +15,7 @@
         <field name="removed" type="boolean" nullable="false"/>
         <field name="registeredAt" type="datetime_immutable" column="registered_at" nullable="false"/>
         <field name="removedAt" type="datetime_immutable" column="removed_at" nullable="true"/>
-        <field name="consultant" type="boolean" nullable="false"/>
+        <field name="type" type="string" length="20" enum-type="App\Security\Domain\Model\Account\AccountType" nullable="false"/>
         <field name="consultantAccountId" type="account_id" column="consultant_account_id" nullable="true"/>
         <field name="apiTokensEnabled" type="boolean" column="api_tokens_enabled" nullable="false"/>
     </entity>

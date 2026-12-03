@@ -19,7 +19,8 @@ Feature:
             "name": "TheConsultant",
             "account_id": "1123-0136-456544465464-465446566",
             "active": true,
-            "consultant": true
+            "consultant": true,
+            "type": "Consultant"
         }
         """
 
@@ -40,7 +41,8 @@ Feature:
             "name": "Minotour",
             "account_id": "1111",
             "active": true,
-            "consultant": false
+            "consultant": false,
+            "type": "Standard"
         }
         """
 
@@ -71,7 +73,8 @@ Feature:
         """
         {
             "account_id": "444",
-            "consultant": true
+            "consultant": true,
+            "type": "Consultant"
         }
         """
 

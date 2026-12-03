@@ -52,11 +52,11 @@ class UpdateAccountService implements CommandHandler
         }
 
         if ($request->consultantAccountId instanceof AccountId) {
-            $this->updateConsultantStatus($account, $request, $user);
+            $this->updateType($account, $request, $user);
             $this->updateConsultant($account, $request, $user);
         } else {
             $this->updateConsultant($account, $request, $user);
-            $this->updateConsultantStatus($account, $request, $user);
+            $this->updateType($account, $request, $user);
         }
 
         if ($apiTokensChanged) {
@@ -73,19 +73,19 @@ class UpdateAccountService implements CommandHandler
         );
     }
 
-    private function updateConsultantStatus(Account $account, UpdateAccountRequest $request, User $user): void
+    private function updateType(Account $account, UpdateAccountRequest $request, User $user): void
     {
-        if ($request->consultant === $account->isConsultant()) {
+        if ($request->type === $account->type()) {
             return;
         }
 
         $this->authorizer->denyUnlessCanDoThat($account, Action::Admin, $user);
 
-        if (!$request->consultant) {
+        if ($account->isConsultant()) {
             $this->consultantPolicy->denyUnlessCanBeUnmarked($account);
         }
 
-        $account->changeConsultantStatus($request->consultant);
+        $account->changeType($request->type);
     }
 
     private function updateConsultant(Account $account, UpdateAccountRequest $request, User $user): void

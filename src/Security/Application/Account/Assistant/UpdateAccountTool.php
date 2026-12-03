@@ -107,6 +107,8 @@ class UpdateAccountTool implements WriteAssistantTool
                 accountId: $account->id(),
                 name: $arguments->string('name') ?? $account->name(),
                 active: $arguments->bool('active') ?? $account->isActive(),
+                type: $account->type(),
+                consultantAccountId: $account->consultantAccountId(),
                 apiTokensEnabled: $account->allowsApiTokens(),
             ),
             $user,

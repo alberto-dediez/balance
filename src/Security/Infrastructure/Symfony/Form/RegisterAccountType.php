@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Security\Infrastructure\Symfony\Form;
 
 use App\Security\Application\Account\Register\RegisterAccountRequest;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Shared\Infrastructure\Symfony\Form\Type\BooleanType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -29,9 +31,11 @@ class RegisterAccountType extends AbstractType
                 'label' => new TranslatableMessage('Activa'),
                 'required' => true,
             ])
-            ->add('consultant', BooleanType::class, [
-                'label' => new TranslatableMessage('Es consultora'),
+            ->add('type', EnumType::class, [
+                'class' => AccountType::class,
+                'label' => new TranslatableMessage('Tipo de cuenta'),
                 'required' => true,
+                'choice_translation_domain' => 'accountType',
             ])
             ->add('register', SubmitType::class, [
                 'label' => new TranslatableMessage('Registrar'),

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security\Domain\Model\Account;
 
+use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountConsultantChanged;
 use App\Security\Domain\Model\Account\AccountConsultantStatusChanged;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountRegistered;
+use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Domain\Model\Account\ConsultantCannotHaveConsultantException;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
@@ -74,5 +77,102 @@ class AccountTest extends TestCase
         $account = AccountMother::consultantAccount();
 
         $account->changeConsultant(AccountId::generate());
+    }
+
+    public function testRegisterWithoutTypeIsStandard(): void
+    {
+        $account = new Account(AccountId::generate());
+
+        $account->register('MyAccount', true);
+
+        $lastEvent = $this->spySubscriber->lastEvent();
+
+        $this->assertSame(AccountType::Standard, $account->type());
+        $this->assertFalse($account->isConsultant());
+        $this->assertInstanceOf(AccountRegistered::class, $lastEvent);
+        $this->assertFalse($lastEvent->consultant());
+        $this->assertSame(AccountType::Standard, $lastEvent->type());
+    }
+
+    public function testRegisterAsConsultant(): void
+    {
+        $account = new Account(AccountId::generate());
+
+        $account->register('MyAccount', true, AccountType::Consultant);
+
+        $lastEvent = $this->spySubscriber->lastEvent();
+
+        $this->assertSame(AccountType::Consultant, $account->type());
+        $this->assertTrue($account->isConsultant());
+        $this->assertInstanceOf(AccountRegistered::class, $lastEvent);
+        $this->assertTrue($lastEvent->consultant());
+        $this->assertSame(AccountType::Consultant, $lastEvent->type());
+    }
+
+    public function testChangeTypeToConsultantPublishesOneConsultantStatusChanged(): void
+    {
+        $account = AccountMother::fromName('MyAccount');
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeType(AccountType::Consultant);
+
+        $events = array_slice($this->spySubscriber->events(), $eventsBefore);
+
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(AccountConsultantStatusChanged::class, $events[0]);
+        $this->assertTrue($events[0]->consultant());
+        $this->assertSame(AccountType::Consultant, $events[0]->type());
+        $this->assertSame(AccountType::Consultant, $account->type());
+    }
+
+    public function testChangeTypeToStandardFromConsultantPublishesOneConsultantStatusChanged(): void
+    {
+        $account = AccountMother::consultantAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeType(AccountType::Standard);
+
+        $events = array_slice($this->spySubscriber->events(), $eventsBefore);
+
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(AccountConsultantStatusChanged::class, $events[0]);
+        $this->assertFalse($events[0]->consultant());
+        $this->assertSame(AccountType::Standard, $events[0]->type());
+        $this->assertSame(AccountType::Standard, $account->type());
+    }
+
+    public function testChangeTypeToSameTypePublishesNothing(): void
+    {
+        $account = AccountMother::consultantAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeType(AccountType::Consultant);
+
+        $this->assertCount($eventsBefore, $this->spySubscriber->events());
+    }
+
+    public function testChangeTypeToConsultantWithAssignedConsultantThrowsWithoutPublishing(): void
+    {
+        $account = AccountMother::fromNameWithConsultant('MyAccount', AccountId::generate());
+        $eventsBefore = count($this->spySubscriber->events());
+
+        try {
+            $account->changeType(AccountType::Consultant);
+            $this->fail('ConsultantCannotHaveConsultantException expected');
+        } catch (ConsultantCannotHaveConsultantException) {
+        }
+
+        $this->assertCount($eventsBefore, $this->spySubscriber->events());
+        $this->assertSame(AccountType::Standard, $account->type());
+    }
+
+    public function testChangeConsultantStatusWithSameValuePublishesNothing(): void
+    {
+        $account = AccountMother::fromName('MyAccount');
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeConsultantStatus(false);
+
+        $this->assertCount($eventsBefore, $this->spySubscriber->events());
     }
 }

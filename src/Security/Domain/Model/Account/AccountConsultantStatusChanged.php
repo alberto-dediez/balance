@@ -15,6 +15,7 @@ final class AccountConsultantStatusChanged extends DomainEvent
     public function __construct(
         private readonly AccountId $accountId,
         private readonly bool $consultant,
+        private readonly ?AccountType $type = null,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -31,6 +32,11 @@ final class AccountConsultantStatusChanged extends DomainEvent
         return $this->consultant;
     }
 
+    public function type(): AccountType
+    {
+        return $this->type ?? AccountType::fromFlags(['consultant' => $this->consultant]);
+    }
+
     public function aggregateRootId(): AggregateRootId
     {
         return $this->accountId;
@@ -41,6 +47,7 @@ final class AccountConsultantStatusChanged extends DomainEvent
         return [
             'accountId' => (string) $this->accountId,
             'consultant' => $this->consultant,
+            'type' => $this->type?->value,
         ];
     }
 
@@ -52,6 +59,7 @@ final class AccountConsultantStatusChanged extends DomainEvent
         return new AccountConsultantStatusChanged(
             accountId: new AccountId($payload['accountId']),
             consultant: $payload['consultant'],
+            type: isset($payload['type']) ? AccountType::from($payload['type']) : null,
             id: $id,
             occurredOn: $occurredOn,
         );

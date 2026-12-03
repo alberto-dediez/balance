@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Security\Domain\Model\Account;
 
 use App\Security\Domain\Model\Account\Account;
 use App\Security\Domain\Model\Account\AccountId;
+use App\Security\Domain\Model\Account\AccountType;
 
 class AccountMother
 {
@@ -37,7 +38,7 @@ class AccountMother
     public static function consultantAccount(): Account
     {
         $account = new Account(AccountId::generate());
-        $account->register('consultant-' . random_int(100, 999), true, true);
+        $account->register('consultant-' . random_int(100, 999), true, AccountType::Consultant);
 
         return $account;
     }

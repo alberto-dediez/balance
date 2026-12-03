@@ -11,6 +11,7 @@ use App\Security\Domain\Model\Account\AccountIsNotConsultantException;
 use App\Security\Domain\Model\Account\AccountRepository;
 use App\Security\Domain\Model\Account\ConsultantCannotHaveConsultantException;
 use App\Security\Domain\Model\Account\ConsultantHasAssignedAccountsException;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use App\Security\Infrastructure\Symfony\Form\UpdateAccountType;
 use App\Security\Infrastructure\Symfony\Security\LoggedUser;
 use App\Shared\Infrastructure\UI\Web\CRUD\EditTrait;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin/accounts/edit/{accountId}', name: 'admin_accounts_edit')]
 #[IsGranted('ROLE_ADMIN')]
@@ -36,6 +38,7 @@ class EditController extends AbstractController
         LoggedUser $loggedUser,
         UpdateAccountService $updateAccount,
         Request $request,
+        TranslatorInterface $translator,
     ): Response {
         $user = $loggedUser();
 
@@ -45,7 +48,7 @@ class EditController extends AbstractController
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            consultant: $account->isConsultant(),
+            type: $account->type(),
             consultantAccountId: $account->consultantAccountId(),
             apiTokensEnabled: $account->allowsApiTokens(),
         );
@@ -55,15 +58,15 @@ class EditController extends AbstractController
         $hasConsultantError = false;
 
         try {
-            $needsRedirect = $this->edit($request, $form, function ($form) use ($updateAccount, $user, &$hasConsultantError): void {
+            $needsRedirect = $this->edit($request, $form, function ($form) use ($updateAccount, $user, $translator, &$hasConsultantError): void {
                 $accountRequest = $form->getData();
 
                 try {
                     $updateAccount($accountRequest, $user);
-                } catch (ConsultantCannotHaveConsultantException|ConsultantHasAssignedAccountsException|AccountIsNotConsultantException $e) {
+                } catch (ConsultantCannotHaveConsultantException|ConsultantHasAssignedAccountsException|AccountIsNotConsultantException|MultipleAccountTypesException $e) {
                     $hasConsultantError = true;
 
-                    $this->addConsultantError($form, $e);
+                    $this->addConsultantError($form, $e, $translator);
 
                     return;
                 }
@@ -87,12 +90,16 @@ class EditController extends AbstractController
     /**
      * @param FormInterface<mixed> $form
      */
-    private function addConsultantError(FormInterface $form, \RuntimeException $exception): void
+    private function addConsultantError(FormInterface $form, \RuntimeException $exception, TranslatorInterface $translator): void
     {
         [$field, $message] = match (true) {
             $exception instanceof ConsultantHasAssignedAccountsException => [
-                'consultant',
-                'No puedes desmarcar esta cuenta como consultora porque tiene cuentas asignadas.',
+                'type',
+                'No puedes cambiar el tipo de esta cuenta porque es consultora y tiene cuentas asignadas.',
+            ],
+            $exception instanceof MultipleAccountTypesException => [
+                'type',
+                'Una cuenta solo puede tener un tipo.',
             ],
             $exception instanceof AccountIsNotConsultantException => [
                 'consultantAccountId',
@@ -104,7 +111,7 @@ class EditController extends AbstractController
             ],
         };
 
-        $form->get($field)->addError(new FormError($message));
+        $form->get($field)->addError(new FormError($translator->trans($message)));
 
         $this->addFlash('danger', new TranslatableMessage('El formulario contiene errores, por favor, reviselos antes de continuar.'));
     }

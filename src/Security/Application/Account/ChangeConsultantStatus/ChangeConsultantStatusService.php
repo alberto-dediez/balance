@@ -39,6 +39,7 @@ class ChangeConsultantStatusService implements CommandHandler
             return new ChangeConsultantStatusResponse(
                 accountId: $account->id(),
                 consultant: $account->isConsultant(),
+                type: $account->type(),
             );
         }
 
@@ -53,6 +54,7 @@ class ChangeConsultantStatusService implements CommandHandler
         return new ChangeConsultantStatusResponse(
             accountId: $account->id(),
             consultant: $account->isConsultant(),
+            type: $account->type(),
         );
     }
 
