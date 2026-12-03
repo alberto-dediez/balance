@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Security\Domain\Model\Account;
 
 use App\Security\Domain\Model\Account\AccountType;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use PHPUnit\Framework\TestCase;
 
 class AccountTypeTest extends TestCase
@@ -33,12 +34,12 @@ class AccountTypeTest extends TestCase
 
     public function testFlagsOfStandard(): void
     {
-        $this->assertSame(['consultant' => false], AccountType::Standard->flags());
+        $this->assertSame(['consultant' => false, 'distributor' => false], AccountType::Standard->flags());
     }
 
     public function testFlagsOfConsultant(): void
     {
-        $this->assertSame(['consultant' => true], AccountType::Consultant->flags());
+        $this->assertSame(['consultant' => true, 'distributor' => false], AccountType::Consultant->flags());
     }
 
     public function testWithConsultantFlagOnFromStandardIsConsultant(): void
@@ -49,5 +50,39 @@ class AccountTypeTest extends TestCase
     public function testWithConsultantFlagOffFromConsultantIsStandard(): void
     {
         $this->assertSame(AccountType::Standard, AccountType::Consultant->withFlag('consultant', false));
+    }
+
+    public function testFlagOfDistributor(): void
+    {
+        $this->assertSame('distributor', AccountType::Distributor->flag());
+    }
+
+    public function testFlagsOfDistributor(): void
+    {
+        $this->assertSame(['consultant' => false, 'distributor' => true], AccountType::Distributor->flags());
+    }
+
+    public function testFromDistributorFlagOnIsDistributor(): void
+    {
+        $this->assertSame(AccountType::Distributor, AccountType::fromFlags(['distributor' => true]));
+    }
+
+    public function testFromConsultantAndDistributorFlagsOnThrows(): void
+    {
+        $this->expectException(MultipleAccountTypesException::class);
+
+        AccountType::fromFlags(['consultant' => true, 'distributor' => true]);
+    }
+
+    public function testWithDistributorFlagOnFromConsultantThrows(): void
+    {
+        $this->expectException(MultipleAccountTypesException::class);
+
+        AccountType::Consultant->withFlag('distributor', true);
+    }
+
+    public function testWithConsultantFlagOffFromDistributorIsDistributor(): void
+    {
+        $this->assertSame(AccountType::Distributor, AccountType::Distributor->withFlag('consultant', false));
     }
 }

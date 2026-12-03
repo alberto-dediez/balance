@@ -18,7 +18,6 @@ class UpdateAccountRequest implements Command
         public ?EmissionFactorGroupId $emissionFactorGroupId = null,
         public AccountType $type = AccountType::Standard,
         public ?AccountId $consultantAccountId = null,
-        public bool $distributor = false,
         public bool $reportCanEditTexts = false,
         public bool $reportAutoReview = true,
         public bool $featureAccountTripCalculator = true,

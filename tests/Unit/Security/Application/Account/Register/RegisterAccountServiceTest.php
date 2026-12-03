@@ -98,7 +98,7 @@ class RegisterAccountServiceTest extends TestCase
         $request = new RegisterAccountRequest(
             name: 'Greenhost',
             active: true,
-            distributor: true,
+            type: AccountType::Distributor,
         );
 
         $result = $sut($request, UserMother::adminUser());
@@ -107,7 +107,7 @@ class RegisterAccountServiceTest extends TestCase
 
         $this->assertNotNull($accountPersisted);
         $this->assertTrue($accountPersisted->isDistributor());
-        $this->assertTrue($result->distributor);
+        $this->assertSame(AccountType::Distributor, $result->type);
 
         $lastEvent = $this->spySubscriber->lastEvent();
 

@@ -38,7 +38,7 @@ class RegisterController extends AbstractController
         $this->denyAccessUnlessGranted(Role::Admin->value);
 
         try {
-            $type = AccountType::fromFlags(['consultant' => $request->consultant]);
+            $type = AccountType::fromFlags(['consultant' => $request->consultant, 'distributor' => $request->distributor]);
         } catch (MultipleAccountTypesException $exception) {
             throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
         }

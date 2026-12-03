@@ -53,7 +53,7 @@ Feature:
         Given distributor "555" is assigned to account "2222"
         When I am logged as "admin@dediez.software"
         When I go to "/es/admin/accounts/edit/555"
-        When I submit a form with "name:Greenhost|active:1|distributor:0" and button "Guardar"
+        When I submit a form with "name:Greenhost|active:1|type:Standard" and button "Guardar"
         When I go to "/es/admin/distributor-assignments"
         Then I do not see a text "Toda la cuenta"
         When I go to "/es/admin/accounts"

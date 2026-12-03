@@ -24,5 +24,10 @@ class RegisterAccountApiRequest
             example: false,
         )]
         public bool $consultant = false,
+        #[OA\Property(
+            type: 'boolean',
+            example: false,
+        )]
+        public bool $distributor = false,
     ) {}
 }

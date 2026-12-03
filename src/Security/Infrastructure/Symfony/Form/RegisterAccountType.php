@@ -44,10 +44,6 @@ class RegisterAccountType extends AbstractType
                 'required' => true,
                 'choice_translation_domain' => 'accountType',
             ])
-            ->add('distributor', BooleanType::class, [
-                'label' => new TranslatableMessage('Es distribuidora'),
-                'required' => true,
-            ])
             ->add('register', SubmitType::class, [
                 'label' => new TranslatableMessage('Registrar'),
             ])

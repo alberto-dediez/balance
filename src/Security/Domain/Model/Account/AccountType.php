@@ -8,12 +8,14 @@ enum AccountType: string
 {
     case Standard = 'Standard';
     case Consultant = 'Consultant';
+    case Distributor = 'Distributor';
 
     public function flag(): ?string
     {
         return match ($this) {
             self::Standard => null,
             self::Consultant => 'consultant',
+            self::Distributor => 'distributor',
         };
     }
 

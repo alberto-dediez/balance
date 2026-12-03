@@ -16,6 +16,7 @@ use App\Security\Domain\Model\Account\AccountReportPermissions;
 use App\Security\Domain\Model\Account\AccountReportPermissionsChanged;
 use App\Security\Domain\Model\Account\AccountType;
 use App\Security\Domain\Model\Account\ConsultantCannotHaveConsultantException;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
@@ -297,5 +298,115 @@ class AccountTest extends TestCase
         $account->changeConsultantStatus(false);
 
         $this->assertCount($eventsBefore, $this->spySubscriber->events());
+    }
+
+    public function testRegisterAsDistributor(): void
+    {
+        $account = new Account(AccountId::generate());
+
+        $account->register('MyAccount', true, type: AccountType::Distributor);
+
+        $lastEvent = $this->spySubscriber->lastEvent();
+
+        $this->assertSame(AccountType::Distributor, $account->type());
+        $this->assertTrue($account->isDistributor());
+        $this->assertInstanceOf(AccountRegistered::class, $lastEvent);
+        $this->assertFalse($lastEvent->consultant());
+        $this->assertTrue($lastEvent->distributor());
+        $this->assertSame(AccountType::Distributor, $lastEvent->type());
+    }
+
+    public function testChangeDistributorStatusOnConsultantThrowsWithoutPublishing(): void
+    {
+        $account = AccountMother::consultantAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        try {
+            $account->changeDistributorStatus(true);
+            $this->fail('MultipleAccountTypesException expected');
+        } catch (MultipleAccountTypesException) {
+        }
+
+        $this->assertCount($eventsBefore, $this->spySubscriber->events());
+        $this->assertSame(AccountType::Consultant, $account->type());
+    }
+
+    public function testChangeConsultantStatusOnDistributorThrowsWithoutPublishing(): void
+    {
+        $account = AccountMother::distributorAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        try {
+            $account->changeConsultantStatus(true);
+            $this->fail('MultipleAccountTypesException expected');
+        } catch (MultipleAccountTypesException) {
+        }
+
+        $this->assertCount($eventsBefore, $this->spySubscriber->events());
+        $this->assertSame(AccountType::Distributor, $account->type());
+    }
+
+    public function testChangeTypeToConsultantFromDistributorUnmarksDistributorFirst(): void
+    {
+        $account = AccountMother::distributorAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeType(AccountType::Consultant);
+
+        $events = array_slice($this->spySubscriber->events(), $eventsBefore);
+
+        $this->assertCount(2, $events);
+        $this->assertInstanceOf(AccountDistributorStatusChanged::class, $events[0]);
+        $this->assertFalse($events[0]->distributor());
+        $this->assertSame(AccountType::Standard, $events[0]->type());
+        $this->assertInstanceOf(AccountConsultantStatusChanged::class, $events[1]);
+        $this->assertTrue($events[1]->consultant());
+        $this->assertSame(AccountType::Consultant, $events[1]->type());
+        $this->assertSame(AccountType::Consultant, $account->type());
+        $this->assertFalse($account->isDistributor());
+    }
+
+    public function testChangeTypeToDistributorFromConsultantUnmarksConsultantFirst(): void
+    {
+        $account = AccountMother::consultantAccount();
+        $eventsBefore = count($this->spySubscriber->events());
+
+        $account->changeType(AccountType::Distributor);
+
+        $events = array_slice($this->spySubscriber->events(), $eventsBefore);
+
+        $this->assertCount(2, $events);
+        $this->assertInstanceOf(AccountConsultantStatusChanged::class, $events[0]);
+        $this->assertFalse($events[0]->consultant());
+        $this->assertSame(AccountType::Standard, $events[0]->type());
+        $this->assertInstanceOf(AccountDistributorStatusChanged::class, $events[1]);
+        $this->assertTrue($events[1]->distributor());
+        $this->assertSame(AccountType::Distributor, $events[1]->type());
+        $this->assertSame(AccountType::Distributor, $account->type());
+        $this->assertFalse($account->isConsultant());
+    }
+
+    public function testChangeTypeToDistributorWithAssignedConsultantKeepsConsultant(): void
+    {
+        $consultantAccountId = AccountId::generate();
+        $account = AccountMother::fromNameWithConsultant('MyAccount', $consultantAccountId);
+
+        $account->changeType(AccountType::Distributor);
+
+        $this->assertSame(AccountType::Distributor, $account->type());
+        $this->assertNotNull($account->consultantAccountId());
+        $this->assertTrue($consultantAccountId->equals($account->consultantAccountId()));
+    }
+
+    public function testDistributorCanBeAssignedAConsultant(): void
+    {
+        $account = AccountMother::distributorAccount();
+        $consultant = AccountMother::consultantAccount();
+
+        $account->changeConsultant($consultant->id());
+
+        $this->assertNotNull($account->consultantAccountId());
+        $this->assertTrue($consultant->id()->equals($account->consultantAccountId()));
+        $this->assertTrue($account->isDistributor());
     }
 }

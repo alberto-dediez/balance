@@ -11905,14 +11905,6 @@
         <source>Desactivadas todas las funcionalidades de la cuenta {account} por el usuario {user}</source>
         <target>{account} hesabının tüm özellikleri {user} kullanıcısı tarafından devre dışı bırakıldı</target>
       </trans-unit>
-      <trans-unit id="hEkYYx_" resname="Es distribuidora">
-        <source>Es distribuidora</source>
-        <target>Distribütördür</target>
-      </trans-unit>
-      <trans-unit id="0DD0A.6" resname="Distribuidoras y no distribuidoras">
-        <source>Distribuidoras y no distribuidoras</source>
-        <target>Distribütör olanlar ve olmayanlar</target>
-      </trans-unit>
       <trans-unit id="ZcSC9ci" resname="Distribuidores">
         <source>Distribuidores</source>
         <target>Distribütörler</target>

@@ -3,7 +3,7 @@
 {% set page_title = 'Cuentas' | trans %}
 
 {% block table %}
-    {% set type_colors = {'Standard': 'secondary', 'Consultant': 'info'} %}
+    {% set type_colors = {'Standard': 'secondary', 'Consultant': 'info', 'Distributor': 'success'} %}
 
     {% set columns = [
         {
@@ -16,8 +16,6 @@
             'label': 'Tipo' | trans
         }, {
             'label': 'Consultora' | trans
-        }, {
-            'label': 'Es distribuidora' | trans
         }, {
             'label': 'Tokens de API' | trans
         }, {
@@ -36,7 +34,6 @@
             <span class="badge bg-{{ type_colors[element.type.value] }}-subtle text-{{ type_colors[element.type.value] }}">{{ element.type.value | trans({}, 'accountType') }}</span>
         </td>
         <td>{{ element.consultantAccountId ? element.consultantAccountId | account_name : '—' }}</td>
-        <td>{{ element.distributor | show_field_value | trans }}</td>
         <td>{{ element.allowsApiTokens | show_field_value | trans }}</td>
         <td>{{ element.registeredAt | date('d/m/Y') }}</td>
         <td>

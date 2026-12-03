@@ -88,6 +88,17 @@ class UpdateAccountToolTest extends TestCase
         $this->assertSame(AccountType::Consultant, $consultant->type());
     }
 
+    public function testRenamingADistributorKeepsItsType(): void
+    {
+        $distributor = AccountMother::distributorAccount();
+        $this->accounts->add($distributor);
+
+        $this->sut->execute($this->arguments(['accountId' => (string) $distributor->id(), 'name' => 'Distribuidora SL']), UserMother::adminUser(), $this->context());
+
+        $this->assertSame('Distribuidora SL', $distributor->name());
+        $this->assertSame(AccountType::Distributor, $distributor->type());
+    }
+
     public function testRenamingAConsultantWithAssignedAccountsKeepsItsType(): void
     {
         $consultant = AccountMother::consultantAccount();

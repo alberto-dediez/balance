@@ -51,7 +51,6 @@ class EditController extends AbstractController
             emissionFactorGroupId: $account->emissionFactorGroupId(),
             type: $account->type(),
             consultantAccountId: $account->consultantAccountId(),
-            distributor: $account->isDistributor(),
             reportCanEditTexts: $account->reportPermissions()->canEditTexts(),
             reportAutoReview: $account->reportPermissions()->autoReview(),
             featureAccountTripCalculator: $account->features()->accountTripCalculator(),

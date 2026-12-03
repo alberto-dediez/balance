@@ -58,7 +58,7 @@ class AccountMother
     public static function distributorAccount(): Account
     {
         $account = new Account(AccountId::generate());
-        $account->register('distributor-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
+        $account->register('distributor-' . random_int(100, 999), true, EmissionFactorGroupMother::default()->id(), AccountType::Distributor);
 
         return $account;
     }
@@ -66,7 +66,7 @@ class AccountMother
     public static function distributorAccountFromNameAndId(string $name, string $id): Account
     {
         $account = new Account(new AccountId($id));
-        $account->register($name, true, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
+        $account->register($name, true, EmissionFactorGroupMother::default()->id(), AccountType::Distributor);
 
         return $account;
     }
@@ -74,7 +74,7 @@ class AccountMother
     public static function inactiveDistributorAccountFromNameAndId(string $name, string $id): Account
     {
         $account = new Account(new AccountId($id));
-        $account->register($name, false, EmissionFactorGroupMother::default()->id(), AccountType::Standard, true);
+        $account->register($name, false, EmissionFactorGroupMother::default()->id(), AccountType::Distributor);
 
         return $account;
     }

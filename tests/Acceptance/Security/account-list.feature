@@ -31,7 +31,7 @@ Feature:
                 Then the response status should be 200
                 Then I see a table with 3 rows
 
-        Scenario: As admin I can filter accounts by distributor flag
+        Scenario: As admin I can filter accounts by distributor type
                 Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
                 Given account "Greenhost" with id "555" exists
                 Given account "Minotour" with id "1111" exists
@@ -39,8 +39,7 @@ Feature:
                 Given account "555" is a distributor
                 When I am logged as "admin@dediez.software"
                 When I go to "/es/admin/accounts"
-                Then I see a text "Es distribuidora"
-                When I submit a form with "distributor:1" and button "list_accounts[filter]"
+                When I submit a form with "type:Distributor" and button "list_accounts[filter]"
                 Then the response status should be 200
                 Then I see a table with 3 rows
 

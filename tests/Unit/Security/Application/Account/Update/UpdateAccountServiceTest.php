@@ -625,7 +625,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            distributor: true,
+            type: AccountType::Distributor,
         );
 
         $sut($request, UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $account->id()));
@@ -645,7 +645,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: $account->name(),
             active: $account->isActive(),
-            distributor: true,
+            type: AccountType::Distributor,
         );
 
         $sut($request, UserMother::adminUser());
@@ -670,7 +670,7 @@ class UpdateAccountServiceTest extends TestCase
             accountId: $account->id(),
             name: 'Renamed',
             active: $account->isActive(),
-            distributor: true,
+            type: AccountType::Distributor,
         );
 
         $sut($request, UserMother::fromUsernameAndRoleAndAccount('owner', Role::Owner, $account->id()));

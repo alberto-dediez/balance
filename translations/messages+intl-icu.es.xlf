@@ -11989,14 +11989,6 @@
         <source>Desactivadas todas las funcionalidades de la cuenta {account} por el usuario {user}</source>
         <target>Desactivadas todas las funcionalidades de la cuenta {account} por el usuario {user}</target>
       </trans-unit>
-      <trans-unit id="hEkYYx_" resname="Es distribuidora">
-        <source>Es distribuidora</source>
-        <target>Es distribuidora</target>
-      </trans-unit>
-      <trans-unit id="0DD0A.6" resname="Distribuidoras y no distribuidoras">
-        <source>Distribuidoras y no distribuidoras</source>
-        <target>Distribuidoras y no distribuidoras</target>
-      </trans-unit>
       <trans-unit id="ZcSC9ci" resname="Distribuidores">
         <source>Distribuidores</source>
         <target>Distribuidores</target>

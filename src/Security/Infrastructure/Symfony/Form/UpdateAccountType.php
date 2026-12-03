@@ -51,10 +51,6 @@ class UpdateAccountType extends AbstractType
                 'placeholder' => new TranslatableMessage('Sin consultora'),
                 'required' => false,
             ])
-            ->add('distributor', BooleanType::class, [
-                'label' => new TranslatableMessage('Es distribuidora'),
-                'required' => true,
-            ])
             ->add('apiTokensEnabled', BooleanType::class, [
                 'label' => new TranslatableMessage('Permitir tokens de API'),
                 'required' => true,

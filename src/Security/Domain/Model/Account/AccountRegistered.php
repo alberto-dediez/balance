@@ -59,7 +59,7 @@ final class AccountRegistered extends DomainEvent
 
     public function type(): AccountType
     {
-        return $this->type ?? AccountType::fromFlags(['consultant' => $this->consultant]);
+        return $this->type ?? AccountType::fromFlags(['consultant' => $this->consultant, 'distributor' => $this->distributor]);
     }
 
     public function aggregateRootId(): AggregateRootId

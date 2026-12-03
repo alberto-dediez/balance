@@ -24,6 +24,43 @@ Feature:
         }
         """
 
+    Scenario: As an admin, I can register a distributor account by API
+        Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+        When I am authenticated in API as "admin@dediez.software"
+        When I send a POST request to "/api/accounts" with body:
+        """
+        {
+            "name": "TheDistributor",
+            "active": true,
+            "distributor": true
+        }
+        """
+        Then the status code should be 200
+        And the response JSON should be similar to:
+        """
+        {
+            "name": "TheDistributor",
+            "account_id": "1123-0136-456544465464-465446566",
+            "active": true,
+            "consultant": false,
+            "type": "Distributor"
+        }
+        """
+
+    Scenario: As an admin, I cannot register an account that is both consultant and distributor by API
+        Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+        When I am authenticated in API as "admin@dediez.software"
+        When I send a POST request to "/api/accounts" with body:
+        """
+        {
+            "name": "TheMixed",
+            "active": true,
+            "consultant": true,
+            "distributor": true
+        }
+        """
+        Then the status code should be 422
+
     Scenario: As an admin, I can find an account by its name by API
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
         Given account "Minotour" with id "1111" exists
@@ -77,6 +114,19 @@ Feature:
             "type": "Consultant"
         }
         """
+
+    Scenario: As an admin, I cannot mark a distributor account as consultant by API
+        Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+        Given account "TheDistributor" with id "555" exists
+        Given account "555" is a distributor
+        When I am authenticated in API as "admin@dediez.software"
+        When I send a PUT request to "/api/accounts/555/consultant-status" with body:
+        """
+        {
+            "consultant": true
+        }
+        """
+        Then the status code should be 409
 
     Scenario: As an admin, I can assign a consultant to an account by API
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists

@@ -18,7 +18,6 @@
         <field name="emissionFactorGroupId" type="emission_factor_group_id" column="emission_factor_group_id" nullable="true"/>
         <field name="type" type="string" length="20" enum-type="App\Security\Domain\Model\Account\AccountType" nullable="false"/>
         <field name="consultantAccountId" type="account_id" column="consultant_account_id" nullable="true"/>
-        <field name="distributor" type="boolean" nullable="false"/>
         <field name="apiTokensEnabled" type="boolean" column="api_tokens_enabled" nullable="false"/>
 
         <embedded name="reportPermissions" class="App\Security\Domain\Model\Account\AccountReportPermissions" use-column-prefix="true" column-prefix="report_" />

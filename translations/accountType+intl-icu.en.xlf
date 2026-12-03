@@ -13,6 +13,10 @@
         <source>Consultant</source>
         <target>Consultancy</target>
       </trans-unit>
+      <trans-unit id="P7XZXIT" resname="Distributor">
+        <source>Distributor</source>
+        <target>Distributor</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

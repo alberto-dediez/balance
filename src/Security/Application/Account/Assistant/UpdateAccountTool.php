@@ -109,7 +109,6 @@ class UpdateAccountTool implements WriteAssistantTool
                 active: $arguments->bool('active') ?? $account->isActive(),
                 type: $account->type(),
                 consultantAccountId: $account->consultantAccountId(),
-                distributor: $account->isDistributor(),
                 reportCanEditTexts: $account->reportPermissions()->canEditTexts(),
                 reportAutoReview: $account->reportPermissions()->autoReview(),
                 featureAccountTripCalculator: $account->features()->accountTripCalculator(),

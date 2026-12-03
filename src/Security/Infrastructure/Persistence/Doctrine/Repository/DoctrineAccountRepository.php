@@ -128,9 +128,11 @@ class DoctrineAccountRepository implements AccountRepository
         if (null !== $filter->distributor) {
             $qb
                 ->andWhere(
-                    $qb->expr()->eq('a.distributor', ':distributor'),
+                    $filter->distributor
+                        ? $qb->expr()->eq('a.type', ':distributorType')
+                        : $qb->expr()->neq('a.type', ':distributorType'),
                 )
-                ->setParameter('distributor', $filter->distributor)
+                ->setParameter('distributorType', AccountType::Distributor->value)
             ;
         }
 

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Security\Domain\Model\Account;
 
 use App\Security\Domain\Model\Account\AccountConsultantStatusChanged;
+use App\Security\Domain\Model\Account\AccountDistributorStatusChanged;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\Account\AccountRegistered;
 use App\Security\Domain\Model\Account\AccountType;
+use App\Security\Domain\Model\Account\MultipleAccountTypesException;
 use App\Shared\Domain\Event\DomainEventId;
 use PHPUnit\Framework\TestCase;
 
@@ -100,6 +102,64 @@ class AccountEventsTest extends TestCase
         $this->assertSame(AccountType::Standard, $rebuilt->type());
     }
 
+    public function testAccountRegisteredFromLegacyDistributorPayloadIsDistributor(): void
+    {
+        $event = $this->rebuildAccountRegistered(['consultant' => false, 'distributor' => true]);
+
+        $this->assertTrue($event->distributor());
+        $this->assertSame(AccountType::Distributor, $event->type());
+    }
+
+    public function testAccountRegisteredFromLegacyConsultantAndDistributorPayloadRebuildsButTypeThrows(): void
+    {
+        $event = $this->rebuildAccountRegistered(['consultant' => true, 'distributor' => true]);
+
+        $this->assertTrue($event->consultant());
+        $this->assertTrue($event->distributor());
+
+        $this->expectException(MultipleAccountTypesException::class);
+
+        $event->type();
+    }
+
+    public function testAccountDistributorStatusChangedFromLegacyDistributorPayloadIsDistributor(): void
+    {
+        $event = $this->rebuildAccountDistributorStatusChanged(['distributor' => true]);
+
+        $this->assertSame(AccountType::Distributor, $event->type());
+    }
+
+    public function testAccountDistributorStatusChangedFromLegacyNonDistributorPayloadIsStandard(): void
+    {
+        $event = $this->rebuildAccountDistributorStatusChanged(['distributor' => false]);
+
+        $this->assertSame(AccountType::Standard, $event->type());
+    }
+
+    public function testAccountDistributorStatusChangedFromPayloadWithType(): void
+    {
+        $event = $this->rebuildAccountDistributorStatusChanged(['distributor' => true, 'type' => 'Distributor']);
+
+        $this->assertSame(AccountType::Distributor, $event->type());
+    }
+
+    public function testAccountDistributorStatusChangedPayloadRoundTripKeepsTypeAndDistributor(): void
+    {
+        $event = new AccountDistributorStatusChanged(
+            accountId: AccountId::generate(),
+            distributor: true,
+            type: AccountType::Distributor,
+        );
+
+        $payload = $event->payload();
+        $rebuilt = AccountDistributorStatusChanged::rebuildFromPayload($event->id(), $event->occurredOn(), $payload);
+
+        $this->assertSame('Distributor', $payload['type']);
+        $this->assertTrue($payload['distributor']);
+        $this->assertTrue($rebuilt->distributor());
+        $this->assertSame(AccountType::Distributor, $rebuilt->type());
+    }
+
     /**
      * @param array<string, mixed> $payload
      */
@@ -118,6 +178,18 @@ class AccountEventsTest extends TestCase
     private function rebuildAccountConsultantStatusChanged(array $payload): AccountConsultantStatusChanged
     {
         return AccountConsultantStatusChanged::rebuildFromPayload(
+            DomainEventId::generate(),
+            new \DateTimeImmutable(),
+            ['accountId' => (string) AccountId::generate(), ...$payload],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function rebuildAccountDistributorStatusChanged(array $payload): AccountDistributorStatusChanged
+    {
+        return AccountDistributorStatusChanged::rebuildFromPayload(
             DomainEventId::generate(),
             new \DateTimeImmutable(),
             ['accountId' => (string) AccountId::generate(), ...$payload],

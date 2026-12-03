@@ -176,6 +176,7 @@ abstract class AccountRepositoryTest extends KernelTestCase
 
         $this->assertCount(1, $repository->findByFilter(new AccountFilter(distributor: true, limit: 0)));
         $this->assertCount(2, $repository->findByFilter(new AccountFilter(distributor: false, limit: 0)));
+        $this->assertCount(1, $repository->findByFilter(new AccountFilter(type: AccountType::Distributor, limit: 0)));
         $this->assertCount(3, $repository->findByFilter(new AccountFilter(limit: 0)));
     }
 

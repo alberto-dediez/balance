@@ -188,23 +188,37 @@ Feature:
         Given account "MyCompany" with id "333" exists
         When I am logged as "admin@dediez.software"
         When I go to "/es/admin/accounts/edit/333"
-        Then I see a form field "distributor" with value "0"
-        When I submit a form with "name:MyCompany|active:1|distributor:1" and button "Guardar"
+        Then I see a form field "type" with value "Standard"
+        When I submit a form with "name:MyCompany|active:1|type:Distributor" and button "Guardar"
         When I follow redirect
         Then the response status should be 200
         Then I see a text "Cuenta actualizada"
         When I go to "/es/admin/accounts/edit/333"
-        Then I see a form field "distributor" with value "1"
+        Then I see a form field "type" with value "Distributor"
 
     Scenario: As an admin, I see the change of the distributor status of an account in the events log
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
         Given account "MyCompany" with id "333" exists
         When I am logged as "admin@dediez.software"
         When I go to "/es/admin/accounts/edit/333"
-        When I submit a form with "name:MyCompany|active:1|distributor:1" and button "Guardar"
+        When I submit a form with "name:MyCompany|active:1|type:Distributor" and button "Guardar"
         When I go to "/es/admin/events"
         Then the response status should be 200
         Then I see a text "ha pasado a ser distribuidora"
+
+    Scenario: As an admin, I can change a distributor account to consultant
+        Given user "admin@dediez.software" with role "ROLE_ADMIN" exists
+        Given account "MyCompany" with id "333" exists
+        Given account "333" is a distributor
+        When I am logged as "admin@dediez.software"
+        When I go to "/es/admin/accounts/edit/333"
+        Then I see a form field "type" with value "Distributor"
+        When I submit a form with "name:MyCompany|active:1|type:Consultant" and button "Guardar"
+        When I follow redirect
+        Then the response status should be 200
+        Then I see a text "Cuenta actualizada"
+        When I go to "/es/admin/accounts/edit/333"
+        Then I see a form field "type" with value "Consultant"
 
     Scenario: As an admin, I can see the event log after changing the type of an account
         Given user "admin@dediez.software" with role "ROLE_ADMIN" exists

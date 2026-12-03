@@ -15,6 +15,5 @@ class RegisterAccountRequest implements Command
         public bool $active = false,
         public ?EmissionFactorGroupId $emissionFactorGroupId = null,
         public AccountType $type = AccountType::Standard,
-        public bool $distributor = false,
     ) {}
 }

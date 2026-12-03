@@ -15,6 +15,5 @@ class RegisterAccountResponse implements CommandResponse
         public string $name,
         public bool $active,
         public AccountType $type = AccountType::Standard,
-        public bool $distributor = false,
     ) {}
 }

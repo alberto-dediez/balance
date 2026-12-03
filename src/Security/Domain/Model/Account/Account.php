@@ -26,7 +26,6 @@ class Account implements \Stringable
         protected ?EmissionFactorGroupId $emissionFactorGroupId = null,
         protected AccountType $type = AccountType::Standard,
         protected ?AccountId $consultantAccountId = null,
-        protected bool $distributor = false,
         protected AccountReportPermissions $reportPermissions = new AccountReportPermissions(),
         protected AccountFeatures $features = new AccountFeatures(),
         protected bool $apiTokensEnabled = false,
@@ -91,7 +90,7 @@ class Account implements \Stringable
 
     public function isDistributor(): bool
     {
-        return $this->distributor;
+        return AccountType::Distributor === $this->type;
     }
 
     public function reportPermissions(): AccountReportPermissions
@@ -104,7 +103,7 @@ class Account implements \Stringable
         return $this->features;
     }
 
-    public function register(string $name, bool $active, ?EmissionFactorGroupId $emissionFactorGroupId = null, AccountType $type = AccountType::Standard, bool $distributor = false): void
+    public function register(string $name, bool $active, ?EmissionFactorGroupId $emissionFactorGroupId = null, AccountType $type = AccountType::Standard): void
     {
         $this->recordApplyAndPublish(
             new AccountRegistered(
@@ -113,7 +112,7 @@ class Account implements \Stringable
                 active: $active,
                 emissionFactorGroupId: $emissionFactorGroupId,
                 consultant: AccountType::Consultant === $type,
-                distributor: $distributor,
+                distributor: AccountType::Distributor === $type,
                 type: $type,
             ),
         );
@@ -172,10 +171,17 @@ class Account implements \Stringable
 
     public function changeDistributorStatus(bool $distributor): void
     {
+        $target = $this->type->withFlag('distributor', $distributor);
+
+        if ($target === $this->type) {
+            return;
+        }
+
         $this->recordApplyAndPublish(
             new AccountDistributorStatusChanged(
                 accountId: $this->id(),
                 distributor: $distributor,
+                type: $target,
             ),
         );
     }
@@ -192,11 +198,13 @@ class Account implements \Stringable
 
         match ($this->type) {
             AccountType::Consultant => $this->changeConsultantStatus(false),
+            AccountType::Distributor => $this->changeDistributorStatus(false),
             AccountType::Standard => null,
         };
 
         match ($type) {
             AccountType::Consultant => $this->changeConsultantStatus(true),
+            AccountType::Distributor => $this->changeDistributorStatus(true),
             AccountType::Standard => null,
         };
     }
@@ -274,7 +282,6 @@ class Account implements \Stringable
         $this->active = $event->active();
         $this->emissionFactorGroupId = $event->emissionFactorGroupId();
         $this->type = $event->type();
-        $this->distributor = $event->distributor();
 
         $this->registeredAt = $event->occurredOn();
     }
@@ -301,7 +308,7 @@ class Account implements \Stringable
 
     public function applyAccountDistributorStatusChanged(AccountDistributorStatusChanged $event): void
     {
-        $this->distributor = $event->distributor();
+        $this->type = $event->type();
     }
 
     public function applyAccountConsultantChanged(AccountConsultantChanged $event): void
