@@ -12,6 +12,8 @@ Cada noche (04:30 UTC, después de la copia de la biblioteca) la plataforma:
 
 Los `SuperAdmin` ven el resultado en **Seguridad → Auditoría → Copias de seguridad**.
 
+La acción «Detalles» de cada fila abre la pantalla de detalle de esa copia: estado, inicio, fin y duración; el destino (disco local, OVH Object Storage o Google Drive) y la ubicación guardados al iniciar la copia; el volcado de la base de datos (ruta, tamaño, checksum SHA-256 y fecha de purga), la ruta de los secretos y los contadores de ficheros; los volcados antiguos y las copias de ficheros que purgó esa pasada, y una tabla con **todos** los errores de la pasada (hasta 100; el resto queda en el log de la aplicación), con su origen y el mensaje completo, incluida la causa original (por ejemplo, el error HTTP de OVH detrás de un «Unable to store media file»). Las copias anteriores a esta pantalla solo muestran su primer error y «---» en el destino.
+
 ## Activación
 
 ```dotenv

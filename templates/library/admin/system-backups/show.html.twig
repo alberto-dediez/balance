@@ -1,0 +1,122 @@
+{% extends '@shared/layout/action.html.twig' %}
+
+{% set page_title = ('Copias de seguridad' | trans) ~ ' > ' ~ systemBackup.startedAt | date('d/m/Y H:i') %}
+
+{% block top_actions %}
+    <twig:TopAction:Return path="{{ path('admin_system_backups') }}" />
+{% endblock %}
+
+{% block content %}
+    {% set storage_labels = {'local': 'Disco local' | trans, 'ovh': 'OVH Object Storage' | trans, 'google_drive': 'Google Drive' | trans} %}
+    {% set phase_labels = {'configuration': 'Configuración' | trans, 'database': 'Base de datos' | trans, 'secrets': 'Secretos' | trans, 'purge': 'Purga' | trans, 'files': 'Ficheros' | trans} %}
+    {% set failures = systemBackup.failures %}
+    {% set max_failures = constant('App\\Library\\Domain\\Model\\SystemBackup\\SystemBackup::MAX_FAILURES') %}
+
+    {% if systemBackup.status.value == 'Running' %}
+        <twig:Alert type="info">{{ 'La copia está en curso' | trans }}</twig:Alert>
+    {% endif %}
+
+    <twig:Card>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-semibold mb-3">{{ 'Ejecución' | trans }}</h6>
+                <twig:View:Field label="{{ 'Estado' | trans }}">{% include '@library/admin/system-backups/_status_badge.html.twig' with {'systemBackup': systemBackup} %}</twig:View:Field>
+                <twig:View:Field label="{{ 'Inicio' | trans }}">{{ systemBackup.startedAt | date('d/m/Y H:i') }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Fin' | trans }}">{{ systemBackup.finishedAt ? systemBackup.finishedAt | date('d/m/Y H:i') : '---' }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Duración' | trans }}">{{ systemBackup.duration is null ? '---' : '%d min %02d s' | format(systemBackup.duration // 60, systemBackup.duration % 60) }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Destino' | trans }}">{{ systemBackup.storageDriver is null ? '---' : storage_labels[systemBackup.storageDriver] ?? systemBackup.storageDriver }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Ubicación' | trans }}">
+                    {% if systemBackup.storageLocation %}
+                        <code class="text-break">{{ systemBackup.storageLocation }}</code>
+                    {% else %}
+                        ---
+                    {% endif %}
+                </twig:View:Field>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-semibold mb-3">{{ 'Contenido' | trans }}</h6>
+                <twig:View:Field label="{{ 'Base de datos' | trans }}">
+                    {{ systemBackup.dumpSize is null ? '---' : systemBackup.dumpSize | file_size }}
+                    {% if systemBackup.dumpPurgedAt %}
+                        <span class="badge bg-secondary-subtle text-secondary">{{ 'Purgada' | trans }}</span>
+                    {% endif %}
+                </twig:View:Field>
+                <twig:View:Field label="{{ 'Volcado' | trans }}">
+                    {% if systemBackup.dumpPath %}
+                        <code class="text-break">{{ systemBackup.dumpPath }}</code>
+                    {% else %}
+                        ---
+                    {% endif %}
+                </twig:View:Field>
+                <twig:View:Field label="{{ 'Checksum SHA-256' | trans }}">
+                    {% if systemBackup.dumpChecksum %}
+                        <code class="text-break">{{ systemBackup.dumpChecksum }}</code>
+                    {% else %}
+                        ---
+                    {% endif %}
+                </twig:View:Field>
+                {% if systemBackup.dumpPurgedAt %}
+                    <twig:View:Field label="{{ 'Purgado el' | trans }}">{{ systemBackup.dumpPurgedAt | date('d/m/Y H:i') }}</twig:View:Field>
+                {% endif %}
+                <twig:View:Field label="{{ 'Secretos' | trans }}">
+                    {% if systemBackup.secretsPath %}
+                        <code class="text-break">{{ systemBackup.secretsPath }}</code>
+                    {% else %}
+                        {{ 'No copiados' | trans }}
+                    {% endif %}
+                </twig:View:Field>
+                <twig:View:Field label="{{ 'Ficheros copiados' | trans }}">{{ systemBackup.filesCopied }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Sin cambios' | trans }}">{{ systemBackup.filesUnchanged }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Eliminados del origen' | trans }}">{{ systemBackup.filesRemoved }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Con error' | trans }}">
+                    {% if systemBackup.filesFailed > 0 %}
+                        <span class="text-danger">{{ systemBackup.filesFailed }}</span>
+                    {% else %}
+                        {{ systemBackup.filesFailed }}
+                    {% endif %}
+                </twig:View:Field>
+                <twig:View:Field label="{{ 'Volcados antiguos purgados' | trans }}">{{ systemBackup.dumpsPurged }}</twig:View:Field>
+                <twig:View:Field label="{{ 'Copias de ficheros purgadas' | trans }}">{{ systemBackup.filesPurged }}</twig:View:Field>
+            </div>
+        </div>
+    </twig:Card>
+
+    {% if failures is not empty or systemBackup.error %}
+        <twig:Card title="{{ 'Errores' | trans }}" icon="solar:close-circle-line-duotone">
+            {% if failures is not empty %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>{{ 'Origen' | trans }}</th>
+                                <th>{{ 'Mensaje' | trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for failure in failures %}
+                                <tr>
+                                    <td>{{ failure.position }}</td>
+                                    <td>
+                                        {% if failure.phase %}
+                                            {{ phase_labels[failure.subject] }}
+                                        {% else %}
+                                            <code class="text-break">{{ failure.subject }}</code>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-break">{{ failure.message }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if failures | length >= max_failures %}
+                    <twig:Alert type="warning">{{ 'Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación' | trans({'max': max_failures}) }}</twig:Alert>
+                {% endif %}
+            {% else %}
+                <twig:Alert type="danger">{{ systemBackup.error }}</twig:Alert>
+                <small class="text-muted">{{ 'Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación' | trans }}</small>
+            {% endif %}
+        </twig:Card>
+    {% endif %}
+{% endblock %}

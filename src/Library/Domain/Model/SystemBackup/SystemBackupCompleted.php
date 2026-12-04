@@ -12,6 +12,9 @@ final class SystemBackupCompleted extends DomainEvent
 {
     protected static string $eventName = 'systemBackupCompleted';
 
+    /**
+     * @param list<array{subject: string, message: string}> $failures
+     */
     public function __construct(
         private readonly SystemBackupId $systemBackupId,
         private readonly SystemBackupStatus $status,
@@ -25,6 +28,7 @@ final class SystemBackupCompleted extends DomainEvent
         private readonly int $filesFailed,
         private readonly ?string $error,
         private readonly \DateTimeImmutable $finishedAt,
+        private readonly array $failures,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -86,6 +90,14 @@ final class SystemBackupCompleted extends DomainEvent
         return $this->error;
     }
 
+    /**
+     * @return list<array{subject: string, message: string}>
+     */
+    public function failures(): array
+    {
+        return $this->failures;
+    }
+
     public function finishedAt(): \DateTimeImmutable
     {
         return $this->finishedAt;
@@ -97,7 +109,7 @@ final class SystemBackupCompleted extends DomainEvent
     }
 
     /**
-     * @return array{systemBackupId: string, status: string, dumpPath: string, dumpSize: int, dumpChecksum: string, secretsPath: ?string, filesCopied: int, filesUnchanged: int, filesRemoved: int, filesFailed: int, error: ?string, finishedAt: string}
+     * @return array{systemBackupId: string, status: string, dumpPath: string, dumpSize: int, dumpChecksum: string, secretsPath: ?string, filesCopied: int, filesUnchanged: int, filesRemoved: int, filesFailed: int, error: ?string, finishedAt: string, failures: list<array{subject: string, message: string}>}
      */
     public function payload(): array
     {
@@ -114,6 +126,7 @@ final class SystemBackupCompleted extends DomainEvent
             'filesFailed' => $this->filesFailed,
             'error' => $this->error,
             'finishedAt' => $this->finishedAt->format(\DateTimeInterface::ATOM),
+            'failures' => $this->failures,
         ];
     }
 
@@ -138,6 +151,7 @@ final class SystemBackupCompleted extends DomainEvent
             filesFailed: $payload['filesFailed'] ?? 0,
             error: $payload['error'] ?? null,
             finishedAt: new \DateTimeImmutable($payload['finishedAt'] ?? 'NOW'),
+            failures: $payload['failures'] ?? [],
             id: $id,
             occurredOn: $occurredOn,
         );

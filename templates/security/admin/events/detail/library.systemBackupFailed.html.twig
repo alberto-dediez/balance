@@ -1,0 +1,6 @@
+{% trans with {
+    '{error}': event.error | e,
+    '{copied}': event.filesCopied,
+    '{failed}': event.filesFailed,
+    '{errors}': event.failures | length
+} %}Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados{% endtrans %}

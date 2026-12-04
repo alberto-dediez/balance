@@ -3393,6 +3393,102 @@
         <source>{impersonator} empezó a suplantar a {user}</source>
         <target>{impersonator} empezó a suplantar a {user}</target>
       </trans-unit>
+      <trans-unit id="Vze0vGS" resname="La copia está en curso">
+        <source>La copia está en curso</source>
+        <target>La copia está en curso</target>
+      </trans-unit>
+      <trans-unit id="18dt3_Z" resname="No copiados">
+        <source>No copiados</source>
+        <target>No copiados</target>
+      </trans-unit>
+      <trans-unit id="GRXrOwi" resname="Ejecución">
+        <source>Ejecución</source>
+        <target>Ejecución</target>
+      </trans-unit>
+      <trans-unit id="O_HfpI7" resname="Fin">
+        <source>Fin</source>
+        <target>Fin</target>
+      </trans-unit>
+      <trans-unit id="CYjDz35" resname="Destino">
+        <source>Destino</source>
+        <target>Destino</target>
+      </trans-unit>
+      <trans-unit id="BFk.XQu" resname="Ubicación">
+        <source>Ubicación</source>
+        <target>Ubicación</target>
+      </trans-unit>
+      <trans-unit id="YSPKjju" resname="Volcado">
+        <source>Volcado</source>
+        <target>Volcado</target>
+      </trans-unit>
+      <trans-unit id="8mTaEa_" resname="Checksum SHA-256">
+        <source>Checksum SHA-256</source>
+        <target>Checksum SHA-256</target>
+      </trans-unit>
+      <trans-unit id="ZyX_has" resname="Purgado el">
+        <source>Purgado el</source>
+        <target>Purgado el</target>
+      </trans-unit>
+      <trans-unit id="ZdSZAln" resname="Secretos">
+        <source>Secretos</source>
+        <target>Secretos</target>
+      </trans-unit>
+      <trans-unit id="KzHa0q7" resname="Eliminados del origen">
+        <source>Eliminados del origen</source>
+        <target>Eliminados del origen</target>
+      </trans-unit>
+      <trans-unit id="ihxUpxl" resname="Volcados antiguos purgados">
+        <source>Volcados antiguos purgados</source>
+        <target>Volcados antiguos purgados</target>
+      </trans-unit>
+      <trans-unit id="Yq9m6jL" resname="Copias de ficheros purgadas">
+        <source>Copias de ficheros purgadas</source>
+        <target>Copias de ficheros purgadas</target>
+      </trans-unit>
+      <trans-unit id="LnvSLgW" resname="Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación">
+        <source>Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación</source>
+        <target>Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación</target>
+      </trans-unit>
+      <trans-unit id="Xhqs7Ef" resname="Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación">
+        <source>Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación</source>
+        <target>Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación</target>
+      </trans-unit>
+      <trans-unit id="7.YHbY8" resname="Disco local">
+        <source>Disco local</source>
+        <target>Disco local</target>
+      </trans-unit>
+      <trans-unit id="koXtCHu" resname="OVH Object Storage">
+        <source>OVH Object Storage</source>
+        <target>OVH Object Storage</target>
+      </trans-unit>
+      <trans-unit id="jk2.t7U" resname="Google Drive">
+        <source>Google Drive</source>
+        <target>Google Drive</target>
+      </trans-unit>
+      <trans-unit id="Vd6o15o" resname="Configuración">
+        <source>Configuración</source>
+        <target>Configuración</target>
+      </trans-unit>
+      <trans-unit id="cDbFehT" resname="Purga">
+        <source>Purga</source>
+        <target>Purga</target>
+      </trans-unit>
+      <trans-unit id="iGwJ_T3" resname="Ficheros">
+        <source>Ficheros</source>
+        <target>Ficheros</target>
+      </trans-unit>
+      <trans-unit id="D9z_cdr" resname="Errores">
+        <source>Errores</source>
+        <target>Errores</target>
+      </trans-unit>
+      <trans-unit id="B4lO7ZU" resname="Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados">
+        <source>Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</source>
+        <target>Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</target>
+      </trans-unit>
+      <trans-unit id="L15.DQc" resname="Copia de seguridad del sistema terminada con el estado «{status}»: {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados">
+        <source>Copia de seguridad del sistema terminada con el estado «{status}»: {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</source>
+        <target>Copia de seguridad del sistema terminada con el estado «{status}»: {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

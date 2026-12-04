@@ -28,6 +28,8 @@
             'label': 'Sin cambios' | trans
         }, {
             'label': 'Con error' | trans
+        }, {
+            'label': ''
         }
     ] %}
 
@@ -52,6 +54,11 @@
                 <span class="text-danger">{{ element.filesFailed }}</span>
             {% else %}
                 {{ element.filesFailed }}
+            {% endif %}
+        </td>
+        <td>
+            {% if element | is_authorized('view') %}
+                <twig:List:Action:View path="{{ path('admin_system_backups_show', {'systemBackupId': element.id}) }}" />
             {% endif %}
         </td>
     </twig:List:Table>

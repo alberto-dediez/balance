@@ -4,7 +4,7 @@ Feature:
     Scenario: As super admin I see the system backups with their status
         Given user "super@dediez.software" with role "ROLE_SUPER_ADMIN" exists
         Given a system backup with status "Completed" started 100 days ago
-        Given a system backup with status "Failed" started 2 days ago
+        Given a system backup "0199f3b2-0000-7000-8000-0000000000a1" with status "Failed" started 2 days ago
         Given I am the system
         When command "library:system-backup:run" is executed
         When I am logged as "super@dediez.software"
@@ -14,6 +14,7 @@ Feature:
         Then I see a text "Completada"
         Then I see a text "Fallida"
         Then I see a text "Purgada"
+        Then I see a text "admin/system-backups/0199f3b2-0000-7000-8000-0000000000a1"
         Then I do not see a text "La copia de seguridad del sistema está desactivada"
 
     Scenario: As super admin I can filter the system backups by status
