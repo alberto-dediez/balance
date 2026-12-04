@@ -14309,6 +14309,86 @@
         <source>{impersonator} empezó a suplantar a {user}</source>
         <target>{impersonator} started impersonating {user}</target>
       </trans-unit>
+      <trans-unit id="Vze0vGS" resname="La copia está en curso">
+        <source>La copia está en curso</source>
+        <target>The backup is in progress</target>
+      </trans-unit>
+      <trans-unit id="18dt3_Z" resname="No copiados">
+        <source>No copiados</source>
+        <target>Not copied</target>
+      </trans-unit>
+      <trans-unit id="GRXrOwi" resname="Ejecución">
+        <source>Ejecución</source>
+        <target>Execution</target>
+      </trans-unit>
+      <trans-unit id="YSPKjju" resname="Volcado">
+        <source>Volcado</source>
+        <target>Dump</target>
+      </trans-unit>
+      <trans-unit id="8mTaEa_" resname="Checksum SHA-256">
+        <source>Checksum SHA-256</source>
+        <target>SHA-256 checksum</target>
+      </trans-unit>
+      <trans-unit id="ZyX_has" resname="Purgado el">
+        <source>Purgado el</source>
+        <target>Purged on</target>
+      </trans-unit>
+      <trans-unit id="ZdSZAln" resname="Secretos">
+        <source>Secretos</source>
+        <target>Secrets</target>
+      </trans-unit>
+      <trans-unit id="KzHa0q7" resname="Eliminados del origen">
+        <source>Eliminados del origen</source>
+        <target>Removed from the source</target>
+      </trans-unit>
+      <trans-unit id="ihxUpxl" resname="Volcados antiguos purgados">
+        <source>Volcados antiguos purgados</source>
+        <target>Old dumps purged</target>
+      </trans-unit>
+      <trans-unit id="Yq9m6jL" resname="Copias de ficheros purgadas">
+        <source>Copias de ficheros purgadas</source>
+        <target>File copies purged</target>
+      </trans-unit>
+      <trans-unit id="LnvSLgW" resname="Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación">
+        <source>Solo se guardan los primeros {max} errores; el resto está en el log de la aplicación</source>
+        <target>Only the first {max} errors are stored; the rest are in the application log</target>
+      </trans-unit>
+      <trans-unit id="Xhqs7Ef" resname="Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación">
+        <source>Esta copia es anterior al registro detallado de errores; el resto está en el log de la aplicación</source>
+        <target>This backup predates the detailed error log; the rest are in the application log</target>
+      </trans-unit>
+      <trans-unit id="7.YHbY8" resname="Disco local">
+        <source>Disco local</source>
+        <target>Local disk</target>
+      </trans-unit>
+      <trans-unit id="koXtCHu" resname="OVH Object Storage">
+        <source>OVH Object Storage</source>
+        <target>OVH Object Storage</target>
+      </trans-unit>
+      <trans-unit id="jk2.t7U" resname="Google Drive">
+        <source>Google Drive</source>
+        <target>Google Drive</target>
+      </trans-unit>
+      <trans-unit id="cDbFehT" resname="Purga">
+        <source>Purga</source>
+        <target>Purge</target>
+      </trans-unit>
+      <trans-unit id="iGwJ_T3" resname="Ficheros">
+        <source>Ficheros</source>
+        <target>Files</target>
+      </trans-unit>
+      <trans-unit id="D9z_cdr" resname="Errores">
+        <source>Errores</source>
+        <target>Errors</target>
+      </trans-unit>
+      <trans-unit id="B4lO7ZU" resname="Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados">
+        <source>Copia de seguridad del sistema fallida ({error}): {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</source>
+        <target>System backup failed ({error}): {copied} files copied, {failed} not copied and {errors} errors recorded</target>
+      </trans-unit>
+      <trans-unit id="L15.DQc" resname="Copia de seguridad del sistema terminada con el estado «{status}»: {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados">
+        <source>Copia de seguridad del sistema terminada con el estado «{status}»: {copied} ficheros copiados, {failed} no copiados y {errors} errores registrados</source>
+        <target>System backup finished with status “{status}”: {copied} files copied, {failed} not copied and {errors} errors recorded</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

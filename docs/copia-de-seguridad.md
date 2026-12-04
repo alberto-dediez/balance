@@ -12,6 +12,8 @@ Cada noche (04:30 UTC, después de la copia de la biblioteca) la plataforma:
 
 Los `SuperAdmin` ven el resultado en **Seguridad → Auditoría → Copias de seguridad**.
 
+La acción «Detalles» de cada fila abre la pantalla de detalle de esa copia: estado, inicio, fin y duración; el destino (disco local, OVH Object Storage o Google Drive) y la ubicación guardados al iniciar la copia; el volcado de la base de datos (ruta, tamaño, checksum SHA-256 y fecha de purga), la ruta de los secretos y los contadores de ficheros; los volcados antiguos y las copias de ficheros que purgó esa pasada, y una tabla con **todos** los errores de la pasada (hasta 100; el resto queda en el log de la aplicación), con su origen y el mensaje completo, incluida la causa original (por ejemplo, el error HTTP de OVH detrás de un «Unable to store media file»). Las copias anteriores a esta pantalla solo muestran su primer error y «---» en el destino.
+
 ## Activación
 
 ```dotenv
@@ -40,7 +42,7 @@ SYSTEM_BACKUP_MYSQLDUMP_BINARY=mysqldump
 - El destino no puede coincidir con el almacén de la biblioteca, con su copia, con el directorio de fallback ni estar dentro de una carpeta de origen: la plataforma lo rechaza.
 - **`local` no protege del fallo del disco**: `var/backups/system` está en el mismo volumen que los datos. Úsalo solo con un `SYSTEM_BACKUP_DIR` en otro disco o montaje.
 - El servidor necesita `mysqldump` (o `mariadb-dump` en MariaDB, con `SYSTEM_BACKUP_MYSQLDUMP_BINARY`) compatible con la versión del servidor. El usuario de la base de datos debe poder leer rutinas y triggers. El contenedor de desarrollo no lo incluye.
-- **Subidas a OVH por partes**: los ficheros de más de 100 MiB se suben a OVH por partes de 64 MiB, con un límite práctico de unos 640 GB por fichero. Si la pasada se interrumpe a mitad de una subida por partes, en el bucket puede quedar una subida incompleta que ocupa espacio. Se limpia con una regla de ciclo de vida del bucket («abort incomplete multipart uploads») o desde el panel de OVH.
+- **Subidas a OVH por partes**: los ficheros de más de 100 MiB se suben a OVH por partes de 64 MiB, con un límite práctico de unos 640 GB por fichero. Cada parte se reintenta hasta 3 veces (con esperas de 1 y 2 s) antes de abortar la subida, y el cliente de OVH reintenta cada petición ante los `RequestTimeout` del servidor, además de los errores 5xx, de red y de limitación. Si la pasada se interrumpe a mitad de una subida por partes, en el bucket puede quedar una subida incompleta que ocupa espacio. Se limpia con una regla de ciclo de vida del bucket («abort incomplete multipart uploads») o desde el panel de OVH.
 - **`OVH_S3_TIMEOUT`** (600 s por defecto): tiempo máximo para enviar cada petición a OVH y recibir el primer byte de la respuesta. Ya no depende de `default_socket_timeout` de PHP. No es un tiempo «sin actividad» mientras se sube: enviar datos no reinicia el contador, así que debe cubrir lo que tarda en subirse una parte de 64 MiB, o un fichero de hasta 100 MiB, con el ancho de banda de subida del servidor. Con 600 s hacen falta al menos ≈110 KB/s sostenidos para una parte de 64 MiB y ≈175 KB/s para un fichero de 100 MiB; con un enlace más lento o saturado durante la copia, hay que subir el valor.
 
 La pasada se puede lanzar a mano:

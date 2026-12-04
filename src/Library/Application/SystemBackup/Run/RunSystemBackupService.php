@@ -8,6 +8,8 @@ use App\Library\Application\SystemBackup\SystemBackupPaths;
 use App\Library\Application\SystemBackup\SystemBackupRetentionPolicy;
 use App\Library\Domain\Model\Media\MediaStorage;
 use App\Library\Domain\Model\SystemBackup\BackupCipher;
+use App\Library\Domain\Model\SystemBackup\BackupDestination;
+use App\Library\Domain\Model\SystemBackup\BackupFailure;
 use App\Library\Domain\Model\SystemBackup\BackupSecrets;
 use App\Library\Domain\Model\SystemBackup\BackupSourceFile;
 use App\Library\Domain\Model\SystemBackup\BackupSourceFiles;
@@ -33,6 +35,10 @@ class RunSystemBackupService implements CommandHandler
 
     private const string TEMPORARY_PREFIX = 'system-backup-run';
 
+    private const int MAX_CAUSES = 5;
+
+    private const string CAUSE_SEPARATOR = ' ← ';
+
     private int $filesCopied = 0;
 
     private int $filesUnchanged = 0;
@@ -47,7 +53,7 @@ class RunSystemBackupService implements CommandHandler
 
     private bool $excludedPurgeFailed = false;
 
-    /** @var list<string> */
+    /** @var list<BackupFailure> */
     private array $failures = [];
 
     /** @var list<string> */
@@ -61,6 +67,7 @@ class RunSystemBackupService implements CommandHandler
         private readonly BackupCipher $cipher,
         private readonly BackupSecrets $secrets,
         private readonly MediaStorage $backup,
+        private readonly BackupDestination $destination,
         private readonly SystemBackupPaths $paths,
         private readonly SystemBackupRetentionPolicy $retentionPolicy,
         private readonly UnitOfWorkReleaser $unitOfWorkReleaser,
@@ -87,7 +94,7 @@ class RunSystemBackupService implements CommandHandler
         }
 
         $id = SystemBackupId::generate();
-        $this->systemBackups->add(SystemBackup::start($id, $request->now));
+        $this->systemBackups->add(SystemBackup::start($id, $request->now, $this->destination->driver(), $this->destination->location()));
 
         try {
             try {
@@ -116,7 +123,7 @@ class RunSystemBackupService implements CommandHandler
                 filesUnchanged: $this->filesUnchanged,
                 filesRemoved: $this->filesRemoved,
                 filesFailed: $this->filesFailed,
-                error: $this->failures[0] ?? null,
+                failures: $this->failures,
                 finishedAt: $this->finishedAt($request),
             );
             $this->systemBackups->add($systemBackup);
@@ -124,6 +131,8 @@ class RunSystemBackupService implements CommandHandler
             if ($this->retentionDays > 0) {
                 $this->purge($id, $request);
             }
+
+            $this->recordPurge($id);
 
             $systemBackup = $this->load($id);
 
@@ -399,7 +408,7 @@ class RunSystemBackupService implements CommandHandler
             $this->recordFailure('purge', $exception);
 
             $systemBackup = $this->load($id);
-            $systemBackup->reportPurgeFailure($exception->getMessage());
+            $systemBackup->reportPurgeFailure(self::describe($exception));
             $this->systemBackups->add($systemBackup);
         }
     }
@@ -410,7 +419,8 @@ class RunSystemBackupService implements CommandHandler
 
         $systemBackup = $this->load($id);
         $systemBackup->fail(
-            error: $exception->getMessage(),
+            error: self::describe($exception),
+            failures: $this->failures,
             filesCopied: $this->filesCopied,
             filesUnchanged: $this->filesUnchanged,
             filesRemoved: $this->filesRemoved,
@@ -419,12 +429,25 @@ class RunSystemBackupService implements CommandHandler
         );
         $this->systemBackups->add($systemBackup);
 
+        $this->recordPurge($id);
+
         $this->logger->error('System backup failed', [
             'systemBackupId' => (string) $id,
             'exception' => $exception,
         ]);
 
         return $this->response(true, $systemBackup);
+    }
+
+    private function recordPurge(SystemBackupId $id): void
+    {
+        if ($this->dumpsPurged + $this->filesPurged <= 0) {
+            return;
+        }
+
+        $systemBackup = $this->load($id);
+        $systemBackup->recordPurge($this->dumpsPurged, $this->filesPurged);
+        $this->systemBackups->add($systemBackup);
     }
 
     private function load(SystemBackupId $id): SystemBackup
@@ -447,12 +470,34 @@ class RunSystemBackupService implements CommandHandler
 
     private function recordFailure(string $subject, \Throwable $exception): void
     {
-        $this->failures[] = sprintf('%s: %s', $subject, $exception->getMessage());
+        $this->failures[] = new BackupFailure($subject, self::describe($exception));
 
         $this->logger->error('System backup failure', [
             'subject' => $subject,
             'exception' => $exception,
         ]);
+    }
+
+    private static function describe(\Throwable $exception): string
+    {
+        $messages = [];
+        $current = $exception;
+
+        for ($level = 0; null !== $current && $level < self::MAX_CAUSES; ++$level) {
+            $message = trim((string) preg_replace('/\s+/u', ' ', $current->getMessage()));
+
+            if ('' !== $message && $message !== end($messages)) {
+                $messages[] = $message;
+            }
+
+            $current = $current->getPrevious();
+        }
+
+        if ([] === $messages) {
+            return (new \ReflectionClass($exception))->getShortName();
+        }
+
+        return implode(self::CAUSE_SEPARATOR, $messages);
     }
 
     private function temporaryFile(): string
@@ -504,7 +549,7 @@ class RunSystemBackupService implements CommandHandler
             filesFailed: $this->filesFailed,
             dumpsPurged: $this->dumpsPurged,
             filesPurged: $this->filesPurged,
-            failures: $this->failures,
+            failures: array_map(static fn(BackupFailure $failure): string => (string) $failure, $this->failures),
         );
     }
 }

@@ -53,6 +53,7 @@ class SystemBackupFailedNotifierTest extends TestCase
             0,
             3,
             new \DateTimeImmutable('2026-11-30 04:31:00'),
+            [],
         ));
 
         $this->assertCount(1, $this->spyNotifier->notifications);
@@ -119,6 +120,7 @@ class SystemBackupFailedNotifierTest extends TestCase
             filesFailed: $withErrors ? 1 : 0,
             error: $withErrors ? 'var/uploads/a.pdf: unreadable' : null,
             finishedAt: new \DateTimeImmutable('2026-11-30 04:35:00'),
+            failures: [],
         );
     }
 }

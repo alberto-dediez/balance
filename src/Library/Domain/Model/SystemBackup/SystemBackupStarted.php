@@ -15,6 +15,8 @@ final class SystemBackupStarted extends DomainEvent
     public function __construct(
         private readonly SystemBackupId $systemBackupId,
         private readonly \DateTimeImmutable $startedAt,
+        private readonly ?string $storageDriver,
+        private readonly ?string $storageLocation,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -31,19 +33,31 @@ final class SystemBackupStarted extends DomainEvent
         return $this->startedAt;
     }
 
+    public function storageDriver(): ?string
+    {
+        return $this->storageDriver;
+    }
+
+    public function storageLocation(): ?string
+    {
+        return $this->storageLocation;
+    }
+
     public function aggregateRootId(): AggregateRootId
     {
         return $this->systemBackupId;
     }
 
     /**
-     * @return array{systemBackupId: string, startedAt: string}
+     * @return array{systemBackupId: string, startedAt: string, storageDriver: ?string, storageLocation: ?string}
      */
     public function payload(): array
     {
         return [
             'systemBackupId' => (string) $this->systemBackupId,
             'startedAt' => $this->startedAt->format(\DateTimeInterface::ATOM),
+            'storageDriver' => $this->storageDriver,
+            'storageLocation' => $this->storageLocation,
         ];
     }
 
@@ -58,6 +72,8 @@ final class SystemBackupStarted extends DomainEvent
         return new SystemBackupStarted(
             systemBackupId: new SystemBackupId($payload['systemBackupId'] ?? ''),
             startedAt: new \DateTimeImmutable($payload['startedAt'] ?? 'NOW'),
+            storageDriver: $payload['storageDriver'] ?? null,
+            storageLocation: $payload['storageLocation'] ?? null,
             id: $id,
             occurredOn: $occurredOn,
         );

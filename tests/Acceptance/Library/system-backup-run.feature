@@ -76,3 +76,28 @@ Feature:
         Then Is Executed Successfully
         Then the system backup storage contains file "signatures/behat/signed.pdf"
         Then the system backup storage does not contain file "system-backup-excluded/run.log"
+
+    Scenario: The events log shows a summary of a completed system backup with errors
+        Given user "super@dediez.software" with role "ROLE_SUPER_ADMIN" exists
+        Given a system backup with status "Completed" started 100 days ago
+        Given the system backup storage fails to delete
+        When I am logged as "super@dediez.software"
+        When I go to "/es/admin/system-backups"
+        Given I am the system
+        When command "library:system-backup:run" is executed
+        When I go to "/es/admin/events"
+        Then the response status should be 200
+        Then I see a text "Copia de seguridad del sistema terminada con el estado «Completada»: "
+        Then I do not see a text "failures: Array"
+
+    Scenario: The events log shows a summary of a failed system backup
+        Given user "super@dediez.software" with role "ROLE_SUPER_ADMIN" exists
+        Given the database dump fails
+        When I am logged as "super@dediez.software"
+        When I go to "/es/admin/system-backups"
+        Given I am the system
+        When command "library:system-backup:run" is executed
+        When I go to "/es/admin/events"
+        Then the response status should be 200
+        Then I see a text "Copia de seguridad del sistema fallida (mysqldump: command not found)"
+        Then I do not see a text "failures: Array"

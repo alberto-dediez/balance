@@ -85,4 +85,19 @@ class AccountTypeTest extends TestCase
     {
         $this->assertSame(AccountType::Distributor, AccountType::Distributor->withFlag('consultant', false));
     }
+
+    public function testStyleOfStandard(): void
+    {
+        $this->assertSame('bg-secondary-subtle text-secondary', AccountType::Standard->style());
+    }
+
+    public function testStyleOfConsultant(): void
+    {
+        $this->assertSame('bg-info-subtle text-info', AccountType::Consultant->style());
+    }
+
+    public function testStyleOfDistributor(): void
+    {
+        $this->assertSame('bg-success-subtle text-success', AccountType::Distributor->style());
+    }
 }

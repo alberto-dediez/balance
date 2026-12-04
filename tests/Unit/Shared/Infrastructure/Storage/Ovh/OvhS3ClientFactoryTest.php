@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Shared\Infrastructure\Storage\Ovh;
 
+use App\Shared\Infrastructure\Storage\Ovh\OvhRetryStrategy;
 use App\Shared\Infrastructure\Storage\Ovh\OvhS3ClientFactory;
 use AsyncAws\Core\AbstractApi;
 use AsyncAws\S3\S3Client;
@@ -84,7 +85,10 @@ class OvhS3ClientFactoryTest extends TestCase
     {
         $client = (new OvhS3ClientFactory('http://s3.test', 'gra', 'access', 'secret', null, 300))->create();
 
+        $httpClient = (new \ReflectionProperty(AbstractApi::class, 'httpClient'))->getValue($client);
+
         $this->assertInstanceOf(S3Client::class, $client);
-        $this->assertInstanceOf(RetryableHttpClient::class, (new \ReflectionProperty(AbstractApi::class, 'httpClient'))->getValue($client));
+        $this->assertInstanceOf(RetryableHttpClient::class, $httpClient);
+        $this->assertInstanceOf(OvhRetryStrategy::class, (new \ReflectionProperty(RetryableHttpClient::class, 'strategy'))->getValue($httpClient));
     }
 }

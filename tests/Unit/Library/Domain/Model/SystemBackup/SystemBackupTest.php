@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Library\Domain\Model\SystemBackup;
 
+use App\Library\Domain\Model\SystemBackup\BackupFailure;
 use App\Library\Domain\Model\SystemBackup\SystemBackup;
 use App\Library\Domain\Model\SystemBackup\SystemBackupCompleted;
 use App\Library\Domain\Model\SystemBackup\SystemBackupDumpPurged;
 use App\Library\Domain\Model\SystemBackup\SystemBackupFailed;
+use App\Library\Domain\Model\SystemBackup\SystemBackupFailure;
 use App\Library\Domain\Model\SystemBackup\SystemBackupId;
 use App\Library\Domain\Model\SystemBackup\SystemBackupPurgeFailed;
+use App\Library\Domain\Model\SystemBackup\SystemBackupPurgeFinished;
 use App\Library\Domain\Model\SystemBackup\SystemBackupStarted;
 use App\Library\Domain\Model\SystemBackup\SystemBackupStatus;
 use App\Shared\Domain\Event\DomainEventPublisher;
@@ -43,7 +46,7 @@ class SystemBackupTest extends TestCase
         $spySubscriber = new SpyDomainEventSubscriber();
         $id = SystemBackupId::generate();
 
-        $systemBackup = SystemBackup::start($id, $this->now);
+        $systemBackup = SystemBackup::start($id, $this->now, 'local', '/backups/system');
 
         $this->assertSame($id, $systemBackup->id());
         $this->assertSame(SystemBackupStatus::Running, $systemBackup->status());
@@ -61,7 +64,7 @@ class SystemBackupTest extends TestCase
 
     public function testCompleteWithoutErrors(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $spySubscriber = new SpyDomainEventSubscriber();
 
         $this->complete($systemBackup);
@@ -89,7 +92,7 @@ class SystemBackupTest extends TestCase
 
     public function testCompleteWithFailedFiles(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
 
         $this->complete($systemBackup, filesFailed: 2);
 
@@ -98,9 +101,9 @@ class SystemBackupTest extends TestCase
 
     public function testCompleteWithAnError(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
 
-        $this->complete($systemBackup, error: str_repeat('x', 1200));
+        $this->complete($systemBackup, failures: [new BackupFailure('x', str_repeat('x', 1200))]);
 
         $this->assertSame(SystemBackupStatus::CompletedWithErrors, $systemBackup->status());
         $this->assertSame(1000, mb_strlen((string) $systemBackup->error()));
@@ -108,7 +111,7 @@ class SystemBackupTest extends TestCase
 
     public function testCannotCompleteTwice(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $this->complete($systemBackup);
 
         $this->expectException(\DomainException::class);
@@ -118,10 +121,10 @@ class SystemBackupTest extends TestCase
 
     public function testFail(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $spySubscriber = new SpyDomainEventSubscriber();
 
-        $systemBackup->fail('mysqldump failed', 1, 2, 0, 3, $this->now->modify('+1 minute'));
+        $systemBackup->fail('mysqldump failed', [], 1, 2, 0, 3, $this->now->modify('+1 minute'));
 
         $this->assertSame(SystemBackupStatus::Failed, $systemBackup->status());
         $this->assertSame('mysqldump failed', $systemBackup->error());
@@ -134,17 +137,17 @@ class SystemBackupTest extends TestCase
 
     public function testCannotFailACompletedBackup(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $this->complete($systemBackup);
 
         $this->expectException(\DomainException::class);
 
-        $systemBackup->fail('error', 0, 0, 0, 0, $this->now);
+        $systemBackup->fail('error', [], 0, 0, 0, 0, $this->now);
     }
 
     public function testMarkDumpPurged(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $this->complete($systemBackup);
         $spySubscriber = new SpyDomainEventSubscriber();
         $at = $this->now->modify('+15 days');
@@ -159,7 +162,7 @@ class SystemBackupTest extends TestCase
 
     public function testCannotPurgeWithoutDump(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
 
         $this->expectException(\DomainException::class);
 
@@ -177,7 +180,7 @@ class SystemBackupTest extends TestCase
 
     public function testReportPurgeFailureFromCompleted(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
         $this->complete($systemBackup);
         $spySubscriber = new SpyDomainEventSubscriber();
 
@@ -196,8 +199,8 @@ class SystemBackupTest extends TestCase
 
     public function testReportPurgeFailureFromCompletedWithErrorsKeepsTheFirstError(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
-        $this->complete($systemBackup, filesFailed: 1, error: 'var/uploads/a.pdf: unreadable');
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup, filesFailed: 1, failures: [new BackupFailure('var/uploads/a.pdf', 'unreadable')]);
         $spySubscriber = new SpyDomainEventSubscriber();
 
         $systemBackup->reportPurgeFailure('unable to delete');
@@ -213,7 +216,7 @@ class SystemBackupTest extends TestCase
 
     public function testCannotReportPurgeFailureWhileRunning(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
 
         $this->expectException(\DomainException::class);
 
@@ -231,8 +234,9 @@ class SystemBackupTest extends TestCase
 
     public function testEventsRebuildFromTheirPayload(): void
     {
-        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now);
-        $this->complete($systemBackup, filesFailed: 1);
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup, filesFailed: 1, failures: [new BackupFailure('var/uploads/a.pdf', 'unreadable')]);
+        $systemBackup->recordPurge(1, 2);
 
         foreach ($systemBackup->recordedEvents() as $event) {
             $rebuilt = $event::rebuildFromPayload($event->id(), $event->occurredOn(), $event->payload());
@@ -241,7 +245,181 @@ class SystemBackupTest extends TestCase
         }
     }
 
-    private function complete(SystemBackup $systemBackup, int $filesFailed = 0, ?string $error = null): void
+    public function testStartRecordsTheDestination(): void
+    {
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'ovh', 'bucket/system-backup');
+
+        $this->assertSame('ovh', $systemBackup->storageDriver());
+        $this->assertSame('bucket/system-backup', $systemBackup->storageLocation());
+
+        $event = $spySubscriber->lastEvent();
+
+        $this->assertInstanceOf(SystemBackupStarted::class, $event);
+        $this->assertSame('ovh', $event->payload()['storageDriver']);
+        $this->assertSame('bucket/system-backup', $event->payload()['storageLocation']);
+    }
+
+    public function testLongDestinationIsTruncated(): void
+    {
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, str_repeat('d', 30), str_repeat('ñ', 600));
+
+        $this->assertSame(str_repeat('d', 20), $systemBackup->storageDriver());
+        $this->assertSame(str_repeat('ñ', 512), $systemBackup->storageLocation());
+
+        $event = $spySubscriber->lastEvent();
+
+        $this->assertInstanceOf(SystemBackupStarted::class, $event);
+        $this->assertSame(str_repeat('d', 20), $event->payload()['storageDriver']);
+        $this->assertSame(str_repeat('ñ', 512), $event->payload()['storageLocation']);
+    }
+
+    public function testCompleteWithFailuresStoresThemInOrder(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+
+        $this->complete($systemBackup, failures: [
+            new BackupFailure('a', 'm1'),
+            new BackupFailure('b', 'm2'),
+            new BackupFailure('c', 'm3'),
+        ]);
+
+        $failures = $systemBackup->failures();
+
+        $this->assertSame(SystemBackupStatus::CompletedWithErrors, $systemBackup->status());
+        $this->assertSame('a: m1', $systemBackup->error());
+        $this->assertSame([1, 2, 3], array_map(static fn(SystemBackupFailure $failure): int => $failure->position(), $failures));
+        $this->assertSame(['a', 'b', 'c'], array_map(static fn(SystemBackupFailure $failure): string => $failure->subject(), $failures));
+        $this->assertSame(['m1', 'm2', 'm3'], array_map(static fn(SystemBackupFailure $failure): string => $failure->message(), $failures));
+        $this->assertSame($systemBackup, $failures[0]->systemBackup());
+    }
+
+    public function testCompleteWithoutFailuresIsCompleted(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+
+        $this->complete($systemBackup);
+
+        $this->assertSame(SystemBackupStatus::Completed, $systemBackup->status());
+        $this->assertSame([], $systemBackup->failures());
+        $this->assertNull($systemBackup->error());
+    }
+
+    public function testFailuresAreCappedAtTheMaximum(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $this->complete($systemBackup, failures: array_map(
+            static fn(int $index): BackupFailure => new BackupFailure(sprintf('file-%d', $index), 'error'),
+            range(1, 150),
+        ));
+
+        $event = $spySubscriber->lastEvent();
+
+        $this->assertCount(SystemBackup::MAX_FAILURES, $systemBackup->failures());
+        $this->assertInstanceOf(SystemBackupCompleted::class, $event);
+        $this->assertCount(SystemBackup::MAX_FAILURES, $event->payload()['failures']);
+    }
+
+    public function testLongSubjectAndMessageAreTruncated(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+
+        $this->complete($systemBackup, failures: [new BackupFailure(str_repeat('s', 2000), str_repeat('m', 1200))]);
+
+        $failure = $systemBackup->failures()[0];
+
+        $this->assertSame(1024, mb_strlen($failure->subject()));
+        $this->assertSame(1000, mb_strlen($failure->message()));
+    }
+
+    public function testFailStoresAllTheFailures(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+
+        $systemBackup->fail('boom', [new BackupFailure('secrets', 'missing'), new BackupFailure('database', 'boom')], 0, 0, 0, 0, $this->now);
+
+        $this->assertSame(SystemBackupStatus::Failed, $systemBackup->status());
+        $this->assertSame('boom', $systemBackup->error());
+        $this->assertCount(2, $systemBackup->failures());
+        $this->assertSame('database', $systemBackup->failures()[1]->subject());
+    }
+
+    public function testPurgeFailureAddsAPurgeFailure(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup, filesFailed: 1, failures: [new BackupFailure('var/uploads/a.pdf', 'unreadable')]);
+
+        $systemBackup->reportPurgeFailure('timeout');
+
+        $failures = $systemBackup->failures();
+
+        $this->assertCount(2, $failures);
+        $this->assertSame(2, $failures[1]->position());
+        $this->assertSame('purge', $failures[1]->subject());
+        $this->assertSame('timeout', $failures[1]->message());
+        $this->assertSame('var/uploads/a.pdf: unreadable', $systemBackup->error());
+    }
+
+    public function testPurgeFailureIsNotAddedBeyondTheMaximum(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup, failures: array_map(
+            static fn(int $index): BackupFailure => new BackupFailure(sprintf('file-%d', $index), 'error'),
+            range(1, SystemBackup::MAX_FAILURES),
+        ));
+
+        $systemBackup->reportPurgeFailure('timeout');
+
+        $this->assertCount(SystemBackup::MAX_FAILURES, $systemBackup->failures());
+        $this->assertNotContains('purge', array_map(static fn(SystemBackupFailure $failure): string => $failure->subject(), $systemBackup->failures()));
+    }
+
+    public function testRecordPurgeStoresTheCounters(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup);
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $systemBackup->recordPurge(1, 2);
+
+        $this->assertSame(1, $systemBackup->dumpsPurged());
+        $this->assertSame(2, $systemBackup->filesPurged());
+
+        $event = $spySubscriber->lastEvent();
+
+        $this->assertInstanceOf(SystemBackupPurgeFinished::class, $event);
+        $this->assertSame(1, $event->dumpsPurged());
+        $this->assertSame(2, $event->filesPurged());
+    }
+
+    public function testRecordPurgeWhileRunningFails(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+
+        $this->expectException(\DomainException::class);
+
+        $systemBackup->recordPurge(1, 0);
+    }
+
+    public function testRecordPurgeWithNegativeCountersFails(): void
+    {
+        $systemBackup = SystemBackup::start(SystemBackupId::generate(), $this->now, 'local', '/backups/system');
+        $this->complete($systemBackup);
+
+        $this->expectException(\DomainException::class);
+
+        $systemBackup->recordPurge(-1, 0);
+    }
+
+    /**
+     * @param list<BackupFailure> $failures
+     */
+    private function complete(SystemBackup $systemBackup, int $filesFailed = 0, array $failures = []): void
     {
         $systemBackup->complete(
             dumpPath: 'test/database/2026/11/20261130-043000.sql.gz.enc',
@@ -252,7 +430,7 @@ class SystemBackupTest extends TestCase
             filesUnchanged: 4,
             filesRemoved: 1,
             filesFailed: $filesFailed,
-            error: $error,
+            failures: $failures,
             finishedAt: $this->now->modify('+5 minutes'),
         );
     }

@@ -225,6 +225,14 @@ services:
         arguments:
             $binary: '%app.system_backup_mysqldump_binary%'
 
+    App\Library\Infrastructure\SystemBackup\ConfiguredBackupDestination:
+        arguments:
+            $driver: '%app.system_backup_storage%'
+            $locations:
+                local: '%app.system_backup_dir%'
+                ovh: '%app.system_backup_ovh_bucket%/%app.system_backup_ovh_prefix%'
+                google_drive: '%app.system_backup_google_drive_folder_id%'
+
     App\Library\Application\SystemBackup\Run\RunSystemBackupService:
         arguments:
             $backup: '@library.system_backup_storage'
@@ -359,6 +367,12 @@ when@test:
 
         App\Library\Infrastructure\SystemBackup\InMemoryBackupSecrets:
             public: true
+
+        App\Library\Infrastructure\SystemBackup\ConfiguredBackupDestination:
+            arguments:
+                $driver: 'local'
+                $locations:
+                    local: '%kernel.project_dir%/var/backups/system'
 
         App\Library\Application\SystemBackup\Run\RunSystemBackupService:
             arguments:
