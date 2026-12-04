@@ -20,6 +20,8 @@ class OvhMediaStorage implements MediaStorage
 {
     private const int MULTIPART_THRESHOLD = 104857600;
     private const int PART_SIZE = 67108864;
+    private const int PART_ATTEMPTS = 3;
+    private const int RETRY_DELAY_MILLISECONDS = 1000;
 
     public function __construct(
         private readonly S3Client $client,
@@ -27,6 +29,8 @@ class OvhMediaStorage implements MediaStorage
         private readonly string $prefix,
         private readonly int $multipartThreshold = self::MULTIPART_THRESHOLD,
         private readonly int $partSize = self::PART_SIZE,
+        private readonly int $partAttempts = self::PART_ATTEMPTS,
+        private readonly int $retryDelayMilliseconds = self::RETRY_DELAY_MILLISECONDS,
     ) {}
 
     public function store(MediaId $mediaId, ?AccountId $accountId, string $extension, string $localPath): string
@@ -139,18 +143,7 @@ class OvhMediaStorage implements MediaStorage
             $partNumber = 1;
 
             while ('' !== $body = $this->readPart($stream)) {
-                $etag = $this->client->uploadPart([
-                    'Bucket' => $this->bucket,
-                    'Key' => $this->key($path),
-                    'PartNumber' => $partNumber,
-                    'UploadId' => $uploadId,
-                    'Body' => $body,
-                    'ContentLength' => strlen($body),
-                ])->getEtag();
-
-                if (null === $etag) {
-                    throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path));
-                }
+                $etag = $this->uploadPart($path, $uploadId, $partNumber, $body);
 
                 $parts[] = ['ETag' => $etag, 'PartNumber' => $partNumber];
                 ++$partNumber;
@@ -175,6 +168,41 @@ class OvhMediaStorage implements MediaStorage
 
             throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path), 0, $exception);
         }
+    }
+
+    private function uploadPart(string $path, string $uploadId, int $partNumber, string $body): string
+    {
+        $attempts = max(1, $this->partAttempts);
+        $lastException = null;
+
+        for ($attempt = 1; $attempt <= $attempts; ++$attempt) {
+            if ($attempt > 1 && $this->retryDelayMilliseconds > 0) {
+                usleep($this->retryDelayMilliseconds * 1000 * 2 ** ($attempt - 2));
+            }
+
+            try {
+                $etag = $this->client->uploadPart([
+                    'Bucket' => $this->bucket,
+                    'Key' => $this->key($path),
+                    'PartNumber' => $partNumber,
+                    'UploadId' => $uploadId,
+                    'Body' => $body,
+                    'ContentLength' => strlen($body),
+                ])->getEtag();
+            } catch (Exception $exception) {
+                $lastException = $exception;
+
+                continue;
+            }
+
+            if (null !== $etag && '' !== $etag) {
+                return $etag;
+            }
+
+            $lastException = null;
+        }
+
+        throw new NotStoredMediaException(sprintf('Unable to store media file at "%s"', $path), 0, $lastException);
     }
 
     /**

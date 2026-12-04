@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Library\Domain\Model\SystemBackup;
 
+use App\Library\Domain\Model\SystemBackup\BackupFailure;
+use App\Library\Domain\Model\SystemBackup\SystemBackupFailure;
 use App\Library\Domain\Model\SystemBackup\SystemBackupFilter;
 use App\Library\Domain\Model\SystemBackup\SystemBackupRepository;
 use App\Library\Domain\Model\SystemBackup\SystemBackupStatus;
@@ -97,6 +99,32 @@ abstract class SystemBackupRepositoryTest extends TestCase
         $repository->add(SystemBackupMother::failed(new \DateTimeImmutable('2026-11-30 04:30:00')));
 
         $this->assertSame($latest, $repository->findLatestSuccessful());
+    }
+
+    public function testPersistsTheFailures(): void
+    {
+        $repository = $this->createSUT();
+        $systemBackup = SystemBackupMother::completedWithFailures(
+            new \DateTimeImmutable('2026-11-30 04:30:00'),
+            [new BackupFailure('var/uploads/a.pdf', 'Permission denied'), new BackupFailure('secrets', 'Missing APP_SECRET')],
+            'ovh',
+            'bucket/system-backup',
+        );
+        $systemBackup->recordPurge(1, 2);
+
+        $repository->add($systemBackup);
+
+        $found = $repository->find($systemBackup->id());
+
+        $this->assertNotNull($found);
+        $this->assertSame(
+            [[1, 'var/uploads/a.pdf', 'Permission denied'], [2, 'secrets', 'Missing APP_SECRET']],
+            array_map(static fn(SystemBackupFailure $failure): array => [$failure->position(), $failure->subject(), $failure->message()], $found->failures()),
+        );
+        $this->assertSame('ovh', $found->storageDriver());
+        $this->assertSame('bucket/system-backup', $found->storageLocation());
+        $this->assertSame(1, $found->dumpsPurged());
+        $this->assertSame(2, $found->filesPurged());
     }
 
     abstract protected function createSUT(): SystemBackupRepository;

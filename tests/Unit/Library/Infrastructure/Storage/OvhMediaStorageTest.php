@@ -9,6 +9,7 @@ use App\Library\Domain\Model\Media\NotStoredMediaException;
 use App\Library\Infrastructure\Storage\OvhMediaStorage;
 use App\Shared\Infrastructure\Storage\Ovh\OvhS3ClientFactory;
 use App\Tests\Unit\Library\Domain\Model\Media\MediaStorageMother;
+use AsyncAws\Core\Exception\Exception;
 use AsyncAws\Core\Exception\Http\ClientException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -209,13 +210,104 @@ class OvhMediaStorageTest extends TestCase
         $this->responses[] = new MockResponse('', ['http_code' => 204]);
 
         try {
-            $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+            $this->createSUT(multipartThreshold: 10, partSize: 8, partAttempts: 1)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
             $this->fail('NotStoredMediaException expected');
         } catch (NotStoredMediaException) {
         }
 
         $this->assertSame(['POST', 'PUT', 'PUT', 'DELETE'], array_column($this->requests, 'method'));
         $this->assertStringContainsString('uploadId=upload-1', $this->requests[3]['url']);
+    }
+
+    public function testPartFailureIsRetried(): void
+    {
+        $this->responses[] = $this->initiateResponse();
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e1"']]);
+        $this->responses[] = new MockResponse('<Error><Code>RequestTimeout</Code><Message>Your socket connection to the server was not read from or written to within the timeout period.</Message></Error>', ['http_code' => 400]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e2"']]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e3"']]);
+        $this->responses[] = new MockResponse('<CompleteMultipartUploadResult><ETag>"final"</ETag></CompleteMultipartUploadResult>', ['http_code' => 200]);
+
+        $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+
+        $this->assertSame(['POST', 'PUT', 'PUT', 'PUT', 'PUT', 'POST'], array_column($this->requests, 'method'));
+
+        foreach ([2, 3] as $index) {
+            $this->assertStringContainsString('partNumber=2', $this->requests[$index]['url']);
+            $this->assertSame('ijklmnop', $this->requests[$index]['body']);
+        }
+
+        $this->assertStringContainsString('"e1"', $this->requests[5]['body']);
+        $this->assertStringContainsString('"e2"', $this->requests[5]['body']);
+        $this->assertStringContainsString('"e3"', $this->requests[5]['body']);
+    }
+
+    public function testPartWithoutEtagIsRetried(): void
+    {
+        $this->responses[] = $this->initiateResponse();
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e1"']]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e2"']]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e3"']]);
+        $this->responses[] = new MockResponse('<CompleteMultipartUploadResult><ETag>"final"</ETag></CompleteMultipartUploadResult>', ['http_code' => 200]);
+
+        $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+
+        $this->assertSame(['POST', 'PUT', 'PUT', 'PUT', 'PUT', 'POST'], array_column($this->requests, 'method'));
+        $this->assertStringContainsString('partNumber=2', $this->requests[3]['url']);
+        $this->assertStringContainsString('"e2"', $this->requests[5]['body']);
+    }
+
+    public function testPartFailureAbortsAfterTheLastAttempt(): void
+    {
+        $this->responses[] = $this->initiateResponse();
+        $this->responses[] = new MockResponse('', ['http_code' => 200, 'response_headers' => ['ETag' => '"e1"']]);
+        $this->responses[] = new MockResponse('', ['http_code' => 403]);
+        $this->responses[] = new MockResponse('', ['http_code' => 403]);
+        $this->responses[] = new MockResponse('', ['http_code' => 403]);
+        $this->responses[] = new MockResponse('', ['http_code' => 204]);
+
+        try {
+            $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+            $this->fail('NotStoredMediaException expected');
+        } catch (NotStoredMediaException $exception) {
+            $this->assertSame('Unable to store media file at "shared/file.bin"', $exception->getMessage());
+            $this->assertInstanceOf(Exception::class, $exception->getPrevious());
+        }
+
+        $this->assertSame(['POST', 'PUT', 'PUT', 'PUT', 'PUT', 'DELETE'], array_column($this->requests, 'method'));
+        $this->assertStringContainsString('uploadId=upload-1', $this->requests[5]['url']);
+    }
+
+    public function testPartWithoutEtagOnEveryAttemptAborts(): void
+    {
+        $this->responses[] = $this->initiateResponse();
+        $this->responses[] = new MockResponse('', ['http_code' => 200]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200]);
+        $this->responses[] = new MockResponse('', ['http_code' => 200]);
+        $this->responses[] = new MockResponse('', ['http_code' => 204]);
+
+        try {
+            $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+            $this->fail('NotStoredMediaException expected');
+        } catch (NotStoredMediaException $exception) {
+            $this->assertNull($exception->getPrevious());
+        }
+
+        $this->assertSame(['POST', 'PUT', 'PUT', 'PUT', 'DELETE'], array_column($this->requests, 'method'));
+    }
+
+    public function testInitiateFailureIsNotRetried(): void
+    {
+        $this->responses[] = new MockResponse('', ['http_code' => 403]);
+
+        try {
+            $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+            $this->fail('NotStoredMediaException expected');
+        } catch (NotStoredMediaException) {
+        }
+
+        $this->assertSame(['POST'], array_column($this->requests, 'method'));
     }
 
     public function testCompleteFailureAbortsUpload(): void
@@ -267,7 +359,7 @@ class OvhMediaStorageTest extends TestCase
         $this->responses[] = new MockResponse('', ['http_code' => 500]);
 
         try {
-            $this->createSUT(multipartThreshold: 10, partSize: 8)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
+            $this->createSUT(multipartThreshold: 10, partSize: 8, partAttempts: 1)->write('shared/file.bin', MediaStorageMother::localFile('abcdefghijklmnopqrst'));
             $this->fail('NotStoredMediaException expected');
         } catch (NotStoredMediaException $exception) {
             $this->assertInstanceOf(ClientException::class, $exception->getPrevious());
@@ -304,8 +396,13 @@ class OvhMediaStorageTest extends TestCase
         return is_string($mimeType) && '' !== $mimeType ? $mimeType : 'application/octet-stream';
     }
 
-    private function createSUT(string $prefix = 'library', int $multipartThreshold = 104857600, int $partSize = 67108864): OvhMediaStorage
-    {
+    private function createSUT(
+        string $prefix = 'library',
+        int $multipartThreshold = 104857600,
+        int $partSize = 67108864,
+        int $partAttempts = 3,
+        int $retryDelayMilliseconds = 0,
+    ): OvhMediaStorage {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->requests[] = [
                 'method' => $method,
@@ -323,7 +420,7 @@ class OvhMediaStorageTest extends TestCase
 
         $client = (new OvhS3ClientFactory('http://s3.test', 'gra', 'access', 'secret', $httpClient))->create();
 
-        return new OvhMediaStorage($client, 'bucket', $prefix, $multipartThreshold, $partSize);
+        return new OvhMediaStorage($client, 'bucket', $prefix, $multipartThreshold, $partSize, $partAttempts, $retryDelayMilliseconds);
     }
 
     /**

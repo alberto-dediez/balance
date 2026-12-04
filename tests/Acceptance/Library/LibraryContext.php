@@ -15,6 +15,10 @@ use App\Library\Domain\Model\Media\MediaId;
 use App\Library\Domain\Model\Media\MediaRepository;
 use App\Library\Domain\Model\Media\MediaStorage;
 use App\Library\Domain\Model\Media\MediaVisibility;
+use App\Library\Domain\Model\SystemBackup\BackupFailure;
+use App\Library\Domain\Model\SystemBackup\SystemBackup;
+use App\Library\Domain\Model\SystemBackup\SystemBackupFilter;
+use App\Library\Domain\Model\SystemBackup\SystemBackupId;
 use App\Library\Domain\Model\SystemBackup\SystemBackupStatus;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemoryMediaBackupRepository;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemoryStorageSyncTaskRepository;
@@ -31,6 +35,7 @@ use App\Tests\Unit\Library\Domain\Model\Media\MediaMother;
 use App\Tests\Unit\Library\Domain\Model\SystemBackup\SystemBackupMother;
 use Behat\Behat\Context\Context;
 use Behat\Behat\Hook\Scope\AfterScenarioScope;
+use Behat\Gherkin\Node\TableNode;
 use Behat\Hook\AfterScenario;
 use Behat\Step\Given;
 use Behat\Step\Then;
@@ -699,13 +704,73 @@ final class LibraryContext implements Context
     #[Given('a system backup with status :status started :days days ago')]
     public function aSystemBackupWithStatusStartedDaysAgo(string $status, int $days): void
     {
+        $this->addSystemBackupWithStatus(null, $status, $days);
+    }
+
+    #[Given('a system backup :id with status :status started :days days ago')]
+    public function aSystemBackupWithIdAndStatusStartedDaysAgo(string $id, string $status, int $days): void
+    {
+        $this->addSystemBackupWithStatus(new SystemBackupId($id), $status, $days);
+    }
+
+    #[Given('a system backup :id started :days days ago that completed with the failures:')]
+    public function aSystemBackupStartedDaysAgoThatCompletedWithTheFailures(string $id, int $days, TableNode $table): void
+    {
+        $failures = array_map(
+            static fn(array $row): BackupFailure => new BackupFailure($row['subject'], $row['message']),
+            $table->getHash(),
+        );
+
+        $this->addSystemBackup(SystemBackupMother::completedWithFailures(
+            new \DateTimeImmutable(sprintf('-%d days', $days)),
+            $failures,
+            id: new SystemBackupId($id),
+        ));
+    }
+
+    #[Given('a running system backup :id started :days days ago')]
+    public function aRunningSystemBackupStartedDaysAgo(string $id, int $days): void
+    {
+        $this->addSystemBackup(SystemBackupMother::running(new \DateTimeImmutable(sprintf('-%d days', $days)), new SystemBackupId($id)));
+    }
+
+    #[Given('a system backup :id started :days days ago that completed with :count failures')]
+    public function aSystemBackupStartedDaysAgoThatCompletedWithFailures(string $id, int $days, int $count): void
+    {
+        $failures = array_map(
+            static fn(int $index): BackupFailure => new BackupFailure(sprintf('var/uploads/file-%d.pdf', $index), 'Permission denied'),
+            range(1, $count),
+        );
+
+        $this->addSystemBackup(SystemBackupMother::completedWithFailures(
+            new \DateTimeImmutable(sprintf('-%d days', $days)),
+            $failures,
+            id: new SystemBackupId($id),
+        ));
+    }
+
+    #[When('I go to the detail of the latest system backup')]
+    public function iGoToTheDetailOfTheLatestSystemBackup(): void
+    {
+        $systemBackups = $this->getSystemBackupRepository()->findByFilter(new SystemBackupFilter(limit: 1));
+
+        Assert::assertCount(1, $systemBackups);
+
+        $this->client->request('GET', sprintf('/es/admin/system-backups/%s', $systemBackups[0]->id()));
+    }
+
+    private function addSystemBackupWithStatus(?SystemBackupId $id, string $status, int $days): void
+    {
         $startedAt = new \DateTimeImmutable(sprintf('-%d days', $days));
         $status = SystemBackupStatus::from($status);
 
-        $systemBackup = SystemBackupStatus::Failed === $status
-            ? SystemBackupMother::failed($startedAt)
-            : SystemBackupMother::completed($startedAt, $status);
+        $this->addSystemBackup(SystemBackupStatus::Failed === $status
+            ? SystemBackupMother::failed($startedAt, $id)
+            : SystemBackupMother::completed($startedAt, $status, $id));
+    }
 
+    private function addSystemBackup(SystemBackup $systemBackup): void
+    {
         $this->getSystemBackupRepository()->add($systemBackup);
 
         if (null !== $systemBackup->dumpPath()) {

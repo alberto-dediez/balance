@@ -8,18 +8,26 @@ use App\Library\Application\SystemBackup\Run\RunSystemBackupRequest;
 use App\Library\Application\SystemBackup\Run\RunSystemBackupService;
 use App\Library\Application\SystemBackup\SystemBackupPaths;
 use App\Library\Application\SystemBackup\SystemBackupRetentionPolicy;
+use App\Library\Domain\Model\Media\MediaStorage;
+use App\Library\Domain\Model\Media\NotStoredMediaException;
 use App\Library\Domain\Model\SystemBackup\BackupSourceFile;
 use App\Library\Domain\Model\SystemBackup\BackupSourceFiles;
+use App\Library\Domain\Model\SystemBackup\DatabaseDumper;
 use App\Library\Domain\Model\SystemBackup\SystemBackup;
+use App\Library\Domain\Model\SystemBackup\SystemBackupException;
+use App\Library\Domain\Model\SystemBackup\SystemBackupFailure;
 use App\Library\Domain\Model\SystemBackup\SystemBackupFile;
 use App\Library\Domain\Model\SystemBackup\SystemBackupFilter;
+use App\Library\Domain\Model\SystemBackup\SystemBackupPurgeFinished;
 use App\Library\Domain\Model\SystemBackup\SystemBackupStatus;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemorySystemBackupFileRepository;
 use App\Library\Infrastructure\Persistence\InMemory\Repository\InMemorySystemBackupRepository;
+use App\Library\Infrastructure\SystemBackup\ConfiguredBackupDestination;
 use App\Library\Infrastructure\SystemBackup\FilesystemBackupSourceFiles;
 use App\Library\Infrastructure\SystemBackup\InMemoryBackupSecrets;
 use App\Library\Infrastructure\SystemBackup\InMemoryDatabaseDumper;
 use App\Library\Infrastructure\SystemBackup\SodiumBackupCipher;
+use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\DomainEventPublisher;
 use App\Tests\Unit\Library\Domain\Model\SystemBackup\SystemBackupFileMother;
 use App\Tests\Unit\Library\Domain\Model\SystemBackup\SystemBackupMother;
@@ -28,6 +36,7 @@ use App\Tests\Unit\Library\Infrastructure\SystemBackup\SodiumBackupCipherTest;
 use App\Tests\Unit\Library\Infrastructure\SystemBackup\SystemBackupTemporaryDirectory;
 use App\Tests\Unit\Security\Domain\Model\User\UserMother;
 use App\Tests\Unit\Shared\Application\Persistence\SpyUnitOfWorkReleaser;
+use App\Tests\Unit\Shared\Domain\Event\SpyDomainEventSubscriber;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -507,6 +516,223 @@ class RunSystemBackupServiceTest extends TestCase
         $this->assertNull($expired->dumpPurgedAt());
     }
 
+    public function testStoresTheDestination(): void
+    {
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $systemBackup = $this->onlyBackup();
+
+        $this->assertSame('local', $systemBackup->storageDriver());
+        $this->assertSame('/backups/system', $systemBackup->storageLocation());
+    }
+
+    public function testStoresEveryFailure(): void
+    {
+        $this->secrets->failWith('Missing APP_SECRET');
+        $sourceFiles = $this->sourceFilesWith([
+            SystemBackupFileMother::sourceFile('var/uploads/broken-1.pdf', absolutePath: $this->projectDir . '/missing-1.pdf'),
+            SystemBackupFileMother::sourceFile('var/uploads/broken-2.pdf', absolutePath: $this->projectDir . '/missing-2.pdf'),
+        ]);
+
+        $this->createSUT(sourceFiles: $sourceFiles)($this->request(), UserMother::systemUser());
+
+        $systemBackup = $this->onlyBackup();
+
+        $this->assertSame(SystemBackupStatus::CompletedWithErrors, $systemBackup->status());
+        $this->assertSame(['var/uploads/broken-1.pdf', 'var/uploads/broken-2.pdf', 'secrets'], $this->failureSubjects($systemBackup));
+        $this->assertSame([1, 2, 3], array_map(static fn(SystemBackupFailure $failure): int => $failure->position(), $systemBackup->failures()));
+    }
+
+    public function testDumperFailureStoresTheFailures(): void
+    {
+        $this->dumper->failWith('mysqldump: command not found');
+
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $systemBackup = $this->onlyBackup();
+
+        $this->assertSame(SystemBackupStatus::Failed, $systemBackup->status());
+        $this->assertSame(['database'], $this->failureSubjects($systemBackup));
+        $this->assertSame('mysqldump: command not found', $systemBackup->failures()[0]->message());
+    }
+
+    public function testPurgeFailureStoresThePurgeFailure(): void
+    {
+        $this->existingBackup(new \DateTimeImmutable('2026-11-01 04:30:00', new \DateTimeZone('UTC')));
+        $this->existingBackup(new \DateTimeImmutable('2026-11-10 04:30:00', new \DateTimeZone('UTC')));
+        $this->backup->failDeletes();
+
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $current = $this->currentBackup();
+
+        $this->assertSame(['purge'], $this->failureSubjects($current));
+        $this->assertStringContainsString('Unable to delete', $current->failures()[0]->message());
+    }
+
+    public function testRecordsThePurgeCounters(): void
+    {
+        $this->existingBackup(new \DateTimeImmutable('2026-11-01 04:30:00', new \DateTimeZone('UTC')));
+        $this->existingBackup(new \DateTimeImmutable('2026-11-10 04:30:00', new \DateTimeZone('UTC')));
+        $this->files->save(SystemBackupFileMother::removedAt('var/uploads/old-1.pdf', new \DateTimeImmutable('2026-08-01')));
+        $this->files->save(SystemBackupFileMother::removedAt('var/uploads/old-2.pdf', new \DateTimeImmutable('2026-08-02')));
+        $this->backup->write('test/files/var/uploads/old-1.pdf.enc', $this->localFile('old 1'));
+        $this->backup->write('test/files/var/uploads/old-2.pdf.enc', $this->localFile('old 2'));
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $current = $this->currentBackup();
+
+        $this->assertSame(1, $current->dumpsPurged());
+        $this->assertSame(2, $current->filesPurged());
+
+        $events = $this->purgeFinishedEvents($spySubscriber);
+
+        $this->assertCount(1, $events);
+        $this->assertSame(1, $events[0]->dumpsPurged());
+        $this->assertSame(2, $events[0]->filesPurged());
+    }
+
+    public function testNothingPurgedPublishesNoPurgeEvent(): void
+    {
+        $spySubscriber = new SpyDomainEventSubscriber();
+
+        $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $systemBackup = $this->onlyBackup();
+
+        $this->assertSame(0, $systemBackup->dumpsPurged());
+        $this->assertSame(0, $systemBackup->filesPurged());
+        $this->assertSame([], $this->purgeFinishedEvents($spySubscriber));
+    }
+
+    public function testExcludedPurgeIsRecordedWhenTheDatabaseFails(): void
+    {
+        $this->putFile('var/uploads/tmp/a.log', 'temporary');
+        $this->createSUT()($this->request(), UserMother::systemUser());
+        $this->dumper->failWith('mysqldump: command not found');
+
+        $response = $this->createSUT(excludedDirectories: ['var/uploads/tmp'])($this->request($this->now->modify('+1 day')), UserMother::systemUser());
+
+        $current = $this->currentBackup();
+
+        $this->assertSame(SystemBackupStatus::Failed, $response->status);
+        $this->assertSame(SystemBackupStatus::Failed, $current->status());
+        $this->assertSame(1, $current->filesPurged());
+        $this->assertSame(0, $current->dumpsPurged());
+    }
+
+    public function testConsoleFailuresKeepTheirFormat(): void
+    {
+        $this->secrets->failWith('Missing APP_SECRET');
+
+        $response = $this->createSUT()($this->request(), UserMother::systemUser());
+
+        $this->assertSame(['secrets: Missing APP_SECRET'], $response->failures);
+    }
+
+    public function testFailureMessageIncludesThePreviousExceptions(): void
+    {
+        $exception = new NotStoredMediaException('Unable to store media file at "x"', 0, new \RuntimeException('HTTP 503 returned'));
+
+        $this->assertSame('Unable to store media file at "x" ← HTTP 503 returned', $this->signedFileFailureMessage($exception));
+        $this->assertStringStartsWith('var/uploads/signatures/1/signed.pdf: Unable to store media file at "x" ← HTTP 503 returned', (string) $this->onlyBackup()->error());
+    }
+
+    public function testFailureMessageCollapsesWhitespace(): void
+    {
+        $exception = new NotStoredMediaException('Unable to store media file at "x"', 0, new \RuntimeException("HTTP 400 returned for \"u\".\n\nCode:    RequestTimeout\nMessage: slow"));
+
+        $this->assertSame('Unable to store media file at "x" ← HTTP 400 returned for "u". Code: RequestTimeout Message: slow', $this->signedFileFailureMessage($exception));
+    }
+
+    public function testFailureMessageSkipsRepeatedAndEmptyCauses(): void
+    {
+        $exception = new \RuntimeException('A', 0, new \RuntimeException('A', 0, new \RuntimeException('', 0, new \RuntimeException('B'))));
+
+        $this->assertSame('A ← B', $this->signedFileFailureMessage($exception));
+    }
+
+    public function testFailureMessageStopsAtFiveCauses(): void
+    {
+        $exception = new \RuntimeException('L7');
+
+        foreach (range(6, 1) as $level) {
+            $exception = new \RuntimeException(sprintf('L%d', $level), 0, $exception);
+        }
+
+        $this->assertSame('L1 ← L2 ← L3 ← L4 ← L5', $this->signedFileFailureMessage($exception));
+    }
+
+    public function testFailureWithoutMessageUsesTheExceptionClass(): void
+    {
+        $this->assertSame('RuntimeException', $this->signedFileFailureMessage(new \RuntimeException('')));
+    }
+
+    public function testDumperFailureErrorIncludesTheCause(): void
+    {
+        $dumper = new class implements DatabaseDumper {
+            public function dump(string $targetPath): void
+            {
+                throw new SystemBackupException('Unable to dump the database', 0, new \RuntimeException('Access denied for user'));
+            }
+        };
+
+        $this->createSUT(dumper: $dumper)($this->request(), UserMother::systemUser());
+
+        $systemBackup = $this->onlyBackup();
+
+        $this->assertSame(SystemBackupStatus::Failed, $systemBackup->status());
+        $this->assertSame('Unable to dump the database ← Access denied for user', $systemBackup->error());
+        $this->assertSame('Unable to dump the database ← Access denied for user', $systemBackup->failures()[0]->message());
+    }
+
+    private function signedFileFailureMessage(\Throwable $exception): string
+    {
+        $backup = new class ($exception) extends RecordingMediaStorage {
+            public function __construct(private readonly \Throwable $exception) {}
+
+            public function write(string $path, string $localPath): void
+            {
+                if (str_contains($path, 'signed.pdf')) {
+                    throw $this->exception;
+                }
+
+                parent::write($path, $localPath);
+            }
+        };
+
+        $this->createSUT(backup: $backup)($this->request(), UserMother::systemUser());
+
+        foreach ($this->onlyBackup()->failures() as $failure) {
+            if ('var/uploads/signatures/1/signed.pdf' === $failure->subject()) {
+                return $failure->message();
+            }
+        }
+
+        $this->fail('The signed file must have failed');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function failureSubjects(SystemBackup $systemBackup): array
+    {
+        return array_map(static fn(SystemBackupFailure $failure): string => $failure->subject(), $systemBackup->failures());
+    }
+
+    /**
+     * @return list<SystemBackupPurgeFinished>
+     */
+    private function purgeFinishedEvents(SpyDomainEventSubscriber $spySubscriber): array
+    {
+        return array_values(array_filter(
+            $spySubscriber->events(),
+            static fn(DomainEvent $event): bool => $event instanceof SystemBackupPurgeFinished,
+        ));
+    }
+
     /**
      * @param list<string> $excludedDirectories
      */
@@ -518,15 +744,18 @@ class RunSystemBackupServiceTest extends TestCase
         ?BackupSourceFiles $sourceFiles = null,
         int $retentionDays = 14,
         array $excludedDirectories = [],
+        ?MediaStorage $backup = null,
+        ?DatabaseDumper $dumper = null,
     ): RunSystemBackupService {
         return new RunSystemBackupService(
             systemBackups: $this->systemBackups,
             files: $this->files,
             sourceFiles: $sourceFiles ?? $this->sourceFiles($mediaBackupEnabled, $excludedDirectories),
-            dumper: $this->dumper,
+            dumper: $dumper ?? $this->dumper,
             cipher: new SodiumBackupCipher($key ?? SodiumBackupCipherTest::key()),
             secrets: $this->secrets,
-            backup: $this->backup,
+            backup: $backup ?? $this->backup,
+            destination: new ConfiguredBackupDestination('local', ['local' => '/backups/system']),
             paths: new SystemBackupPaths($platform),
             retentionPolicy: new SystemBackupRetentionPolicy($retentionDays, 3),
             unitOfWorkReleaser: new SpyUnitOfWorkReleaser(),

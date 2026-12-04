@@ -44,6 +44,28 @@
         </field>
         <field name="error" type="string" length="1000" nullable="true"/>
         <field name="dumpPurgedAt" type="datetime_immutable" column="dump_purged_at" nullable="true"/>
+        <field name="storageDriver" type="string" length="20" column="storage_driver" nullable="true"/>
+        <field name="storageLocation" type="string" length="512" column="storage_location" nullable="true"/>
+        <field name="dumpsPurged" type="integer" column="dumps_purged" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="filesPurged" type="integer" column="files_purged" nullable="false">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+
+        <one-to-many field="failures" target-entity="App\Library\Domain\Model\SystemBackup\SystemBackupFailure" mapped-by="systemBackup" orphan-removal="true" fetch="EXTRA_LAZY">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+            <order-by>
+                <order-by-field name="position" direction="ASC"/>
+            </order-by>
+        </one-to-many>
     </entity>
 
 </doctrine-mapping>

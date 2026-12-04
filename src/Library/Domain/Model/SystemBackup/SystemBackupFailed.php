@@ -12,6 +12,9 @@ final class SystemBackupFailed extends DomainEvent
 {
     protected static string $eventName = 'systemBackupFailed';
 
+    /**
+     * @param list<array{subject: string, message: string}> $failures
+     */
     public function __construct(
         private readonly SystemBackupId $systemBackupId,
         private readonly string $error,
@@ -20,6 +23,7 @@ final class SystemBackupFailed extends DomainEvent
         private readonly int $filesRemoved,
         private readonly int $filesFailed,
         private readonly \DateTimeImmutable $finishedAt,
+        private readonly array $failures,
         ?DomainEventId $id = null,
         ?\DateTimeImmutable $occurredOn = null,
     ) {
@@ -56,6 +60,14 @@ final class SystemBackupFailed extends DomainEvent
         return $this->filesFailed;
     }
 
+    /**
+     * @return list<array{subject: string, message: string}>
+     */
+    public function failures(): array
+    {
+        return $this->failures;
+    }
+
     public function finishedAt(): \DateTimeImmutable
     {
         return $this->finishedAt;
@@ -67,7 +79,7 @@ final class SystemBackupFailed extends DomainEvent
     }
 
     /**
-     * @return array{systemBackupId: string, error: string, filesCopied: int, filesUnchanged: int, filesRemoved: int, filesFailed: int, finishedAt: string}
+     * @return array{systemBackupId: string, error: string, filesCopied: int, filesUnchanged: int, filesRemoved: int, filesFailed: int, finishedAt: string, failures: list<array{subject: string, message: string}>}
      */
     public function payload(): array
     {
@@ -79,6 +91,7 @@ final class SystemBackupFailed extends DomainEvent
             'filesRemoved' => $this->filesRemoved,
             'filesFailed' => $this->filesFailed,
             'finishedAt' => $this->finishedAt->format(\DateTimeInterface::ATOM),
+            'failures' => $this->failures,
         ];
     }
 
@@ -98,6 +111,7 @@ final class SystemBackupFailed extends DomainEvent
             filesRemoved: $payload['filesRemoved'] ?? 0,
             filesFailed: $payload['filesFailed'] ?? 0,
             finishedAt: new \DateTimeImmutable($payload['finishedAt'] ?? 'NOW'),
+            failures: $payload['failures'] ?? [],
             id: $id,
             occurredOn: $occurredOn,
         );
