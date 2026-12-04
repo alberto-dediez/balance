@@ -4025,10 +4025,6 @@
         <source>Fin</source>
         <target>Fin</target>
       </trans-unit>
-      <trans-unit id="CYjDz35" resname="Destino">
-        <source>Destino</source>
-        <target>Destino</target>
-      </trans-unit>
       <trans-unit id="BFk.XQu" resname="Ubicación">
         <source>Ubicación</source>
         <target>Ubicación</target>
