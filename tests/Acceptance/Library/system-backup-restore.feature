@@ -23,21 +23,21 @@ Feature:
     Scenario: Extracting the latest database dump
         Given I am the system
         When command "library:system-backup:run" is executed
-        When command "library:system-backup:extract" is executed with argument "--output:/tmp/behat-system-backup-dump.sql.gz"
+        When command "library:system-backup:extract" is executed with argument "--output:/tmp/behat-system-backup{token}-dump.sql.gz"
         Then Is Executed Successfully
-        Then I want to see "descifrado en /tmp/behat-system-backup-dump.sql.gz" in command output
+        Then I want to see "descifrado en /tmp/behat-system-backup{token}-dump.sql.gz" in command output
 
     Scenario: Decrypting a file downloaded by hand with the storage unavailable
         Given I am the system
         When command "library:system-backup:run" is executed
-        Given the latest system backup dump is downloaded to "/tmp/behat-system-backup-downloaded.enc"
+        Given the latest system backup dump is downloaded to "/tmp/behat-system-backup{token}-downloaded.enc"
         Given the system backup storage is unavailable
-        When command "library:system-backup:extract" is executed with argument "--input:/tmp/behat-system-backup-downloaded.enc --output:/tmp/behat-system-backup-decrypted.sql.gz"
+        When command "library:system-backup:extract" is executed with argument "--input:/tmp/behat-system-backup{token}-downloaded.enc --output:/tmp/behat-system-backup{token}-decrypted.sql.gz"
         Then Is Executed Successfully
-        Then I want to see "descifrado en /tmp/behat-system-backup-decrypted.sql.gz" in command output
+        Then I want to see "descifrado en /tmp/behat-system-backup{token}-decrypted.sql.gz" in command output
 
     Scenario: The path and input options cannot be used together
         Given I am the system
-        When command "library:system-backup:extract" is executed with argument "--path:test/a.enc --input:/tmp/behat-system-backup-a.enc --output:/tmp/behat-system-backup-out"
+        When command "library:system-backup:extract" is executed with argument "--path:test/a.enc --input:/tmp/behat-system-backup{token}-a.enc --output:/tmp/behat-system-backup{token}-out"
         Then I expect status code 1
         Then I want to see "no se pueden usar a la vez" in command output

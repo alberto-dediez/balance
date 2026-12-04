@@ -79,7 +79,7 @@ class SystemContext implements Context
     {
         Assert::assertNotEmpty($this->output);
 
-        Assert::assertStringContainsString($text, $this->output);
+        Assert::assertStringContainsString(TestToken::replace($text), $this->output);
     }
 
     #[Then("I don't want to see :text in command output")]
@@ -111,7 +111,7 @@ class SystemContext implements Context
         foreach ($arguments as $part) {
             [$attr, $value] = explode(':', $part);
 
-            $parameters[$attr] = $value;
+            $parameters[$attr] = TestToken::replace($value);
         }
 
         $command = $this->application->find($name);
