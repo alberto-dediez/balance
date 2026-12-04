@@ -25,6 +25,7 @@ use App\Library\Infrastructure\SystemBackup\InMemoryDatabaseDumper;
 use App\Security\Domain\Model\Account\AccountId;
 use App\Security\Domain\Model\User\UserRepository;
 use App\Tests\Acceptance\Shared\AcceptanceClient;
+use App\Tests\Acceptance\Shared\TestToken;
 use App\Tests\Unit\Library\Domain\Model\Folder\FolderMother;
 use App\Tests\Unit\Library\Domain\Model\Media\MediaMother;
 use App\Tests\Unit\Library\Domain\Model\SystemBackup\SystemBackupMother;
@@ -82,7 +83,7 @@ final class LibraryContext implements Context
 
         $this->uploadedFiles = [];
 
-        foreach (glob(sys_get_temp_dir() . '/behat-system-backup-*') ?: [] as $file) {
+        foreach (glob(sprintf('%s/behat-system-backup%s-*', sys_get_temp_dir(), TestToken::value())) ?: [] as $file) {
             @unlink($file);
         }
     }
@@ -724,7 +725,7 @@ final class LibraryContext implements Context
         Assert::assertNotNull($dumpPath);
 
         $stream = $this->getSystemBackupStorage()->read($dumpPath);
-        file_put_contents($path, $stream);
+        file_put_contents(TestToken::replace($path), $stream);
         fclose($stream);
     }
 
@@ -947,7 +948,7 @@ final class LibraryContext implements Context
 
     private function localFile(string $contents): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'behat-system-backup-');
+        $path = tempnam(sys_get_temp_dir(), sprintf('behat-system-backup%s-', TestToken::value()));
 
         Assert::assertNotFalse($path);
 

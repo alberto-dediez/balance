@@ -17,6 +17,14 @@ enum AccountType: string
         };
     }
 
+    public function style(): string
+    {
+        return match ($this) {
+            self::Standard => 'bg-secondary-subtle text-secondary',
+            self::Consultant => 'bg-info-subtle text-info',
+        };
+    }
+
     /**
      * @return array<string, bool>
      */
