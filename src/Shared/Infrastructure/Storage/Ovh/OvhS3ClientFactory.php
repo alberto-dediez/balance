@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Storage\Ovh;
 
 use AsyncAws\Core\AwsError\XmlAwsErrorFactory;
-use AsyncAws\Core\HttpClient\AwsRetryStrategy;
 use AsyncAws\S3\S3Client;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\RetryableHttpClient;
@@ -53,7 +52,7 @@ final class OvhS3ClientFactory
 
         return new RetryableHttpClient(
             HttpClient::create(['timeout' => $this->timeout]),
-            new AwsRetryStrategy(AwsRetryStrategy::DEFAULT_RETRY_STATUS_CODES, 1000, 2.0, 0, 0.1, new XmlAwsErrorFactory()),
+            new OvhRetryStrategy(OvhRetryStrategy::DEFAULT_RETRY_STATUS_CODES, 1000, 2.0, 0, 0.1, new XmlAwsErrorFactory()),
             3,
         );
     }
